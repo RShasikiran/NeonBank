@@ -1,10 +1,30 @@
 {
   "Version": 1,
-  "WorkspaceRootPath": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank1\\NeonBank\\",
+  "WorkspaceRootPath": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|c:\\users\\r.shasi kiran\\source\\repos\\neonbank1\\neonbank\\controllers\\accountcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|solutionrelative:controllers\\accountcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+      "AbsoluteMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|c:\\users\\r.shasi kiran\\source\\repos\\neonbank\\controllers\\homecontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|solutionrelative:controllers\\homecontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Migrations\\20260225034108_AddAllNewFeatures.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:Migrations\\20260225034108_AddAllNewFeatures.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|c:\\users\\r.shasi kiran\\source\\repos\\neonbank\\migrations\\20260225034331_addallnewfeatures.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|solutionrelative:migrations\\20260225034331_addallnewfeatures.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|c:\\users\\r.shasi kiran\\source\\repos\\neonbank\\migrations\\20260225034331_addallnewfeatures_designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|solutionrelative:migrations\\20260225034331_addallnewfeatures_designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|c:\\users\\r.shasi kiran\\source\\repos\\neonbank\\migrations\\20260223102332_addkycimagepath_designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|solutionrelative:migrations\\20260223102332_addkycimagepath_designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|c:\\users\\r.shasi kiran\\source\\repos\\neonbank\\data\\applicationdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{1DADF74E-1EE5-C4A4-E0C3-1B47756E29B5}|NeonBank.csproj|solutionrelative:data\\applicationdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -14,20 +34,79 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 0,
+          "SelectedChildIndex": 2,
           "Children": [
             {
               "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "20260223102332_AddKycImagePath_Designer.cs",
+              "DocumentMoniker": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Migrations\\20260223102332_AddKycImagePath_Designer.cs",
+              "RelativeDocumentMoniker": "Migrations\\20260223102332_AddKycImagePath_Designer.cs",
+              "ToolTip": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Migrations\\20260223102332_AddKycImagePath_Designer.cs",
+              "RelativeToolTip": "Migrations\\20260223102332_AddKycImagePath_Designer.cs",
+              "ViewState": "AgIAAAUAAAAAAAAAAAAWwBIAAAAgAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-02-25T04:50:12.762Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "20260225034331_AddAllNewFeatures_Designer.cs",
+              "DocumentMoniker": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Migrations\\20260225034331_AddAllNewFeatures_Designer.cs",
+              "RelativeDocumentMoniker": "Migrations\\20260225034331_AddAllNewFeatures_Designer.cs",
+              "ToolTip": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Migrations\\20260225034331_AddAllNewFeatures_Designer.cs",
+              "RelativeToolTip": "Migrations\\20260225034331_AddAllNewFeatures_Designer.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABIAAAAgAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-02-25T04:49:50.981Z"
+            },
+            {
+              "$type": "Document",
               "DocumentIndex": 0,
-              "Title": "AccountController.cs",
-              "DocumentMoniker": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank1\\NeonBank\\Controllers\\AccountController.cs",
-              "RelativeDocumentMoniker": "Controllers\\AccountController.cs",
-              "ToolTip": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank1\\NeonBank\\Controllers\\AccountController.cs",
-              "RelativeToolTip": "Controllers\\AccountController.cs",
+              "Title": "HomeController.cs",
+              "DocumentMoniker": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Controllers\\HomeController.cs",
+              "RelativeDocumentMoniker": "Controllers\\HomeController.cs",
+              "ToolTip": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Controllers\\HomeController.cs",
+              "RelativeToolTip": "Controllers\\HomeController.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAFMAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-02-25T04:02:47.174Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "20260225034331_AddAllNewFeatures.cs",
+              "DocumentMoniker": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Migrations\\20260225034331_AddAllNewFeatures.cs",
+              "RelativeDocumentMoniker": "Migrations\\20260225034331_AddAllNewFeatures.cs",
+              "ToolTip": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Migrations\\20260225034331_AddAllNewFeatures.cs",
+              "RelativeToolTip": "Migrations\\20260225034331_AddAllNewFeatures.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-02-18T06:17:50.668Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-02-25T03:43:31.633Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "20260225034108_AddAllNewFeatures.cs",
+              "DocumentMoniker": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Migrations\\20260225034108_AddAllNewFeatures.cs",
+              "RelativeDocumentMoniker": "Migrations\\20260225034108_AddAllNewFeatures.cs",
+              "ToolTip": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Migrations\\20260225034108_AddAllNewFeatures.cs",
+              "RelativeToolTip": "Migrations\\20260225034108_AddAllNewFeatures.cs",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-02-25T03:41:08.731Z"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "ApplicationDbContext.cs",
+              "DocumentMoniker": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Data\\ApplicationDbContext.cs",
+              "RelativeDocumentMoniker": "Data\\ApplicationDbContext.cs",
+              "ToolTip": "C:\\Users\\R.Shasi kiran\\source\\repos\\NeonBank\\Data\\ApplicationDbContext.cs",
+              "RelativeToolTip": "Data\\ApplicationDbContext.cs",
+              "ViewState": "AgIAAHQAAAAAAAAAAAAgwIsAAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-02-25T02:54:37.872Z"
             }
           ]
         }

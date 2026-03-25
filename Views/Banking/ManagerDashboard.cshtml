@@ -1,0 +1,234 @@
+@{
+    ViewData["Title"] = "Manager Dashboard";
+    Layout = "_ManagerLayout";
+}
+
+<div class="mgr-page-header">
+    <div>
+        <div class="mgr-page-title"><i class="bi bi-bank2 me-2"></i>Branch Manager Dashboard</div>
+        <div class="mgr-page-sub">Operational oversight &mdash; @DateTime.Now.ToString("dddd, MMMM dd, yyyy")</div>
+    </div>
+    <span class="badge py-2 px-3" style="background:#0d7a6b; font-size:.78rem; letter-spacing:1px;">MANAGER SESSION</span>
+</div>
+
+<div class="mgr-stats-row">
+    <div class="mgr-stat">
+        <div class="mgr-stat-icon teal"><i class="bi bi-safe2-fill"></i></div>
+        <div>
+            <div class="mgr-stat-label">Total Vault</div>
+            <div class="mgr-stat-value">$@((decimal)ViewBag.TotalVault).ToString("N0")</div>
+        </div>
+    </div>
+    <div class="mgr-stat">
+        <div class="mgr-stat-icon green"><i class="bi bi-graph-up-arrow"></i></div>
+        <div>
+            <div class="mgr-stat-label">Today's Inflows</div>
+            <div class="mgr-stat-value">$@((decimal)ViewBag.TodayDeposits).ToString("N0")</div>
+        </div>
+    </div>
+    <div class="mgr-stat">
+        <div class="mgr-stat-icon red"><i class="bi bi-graph-down-arrow"></i></div>
+        <div>
+            <div class="mgr-stat-label">Today's Outflows</div>
+            <div class="mgr-stat-value">$@((decimal)ViewBag.TodayWithdrawals).ToString("N0")</div>
+        </div>
+    </div>
+    <div class="mgr-stat">
+        <div class="mgr-stat-icon blue"><i class="bi bi-people-fill"></i></div>
+        <div>
+            <div class="mgr-stat-label">Total Clients</div>
+            <div class="mgr-stat-value">@ViewBag.TotalClients</div>
+        </div>
+    </div>
+    <div class="mgr-stat">
+        <div class="mgr-stat-icon gold"><i class="bi bi-file-earmark-text-fill"></i></div>
+        <div>
+            <div class="mgr-stat-label">Pending Loans</div>
+            <div class="mgr-stat-value">@ViewBag.PendingLoans</div>
+        </div>
+    </div>
+    <div class="mgr-stat">
+        <div class="mgr-stat-icon purple"><i class="bi bi-id-card-fill"></i></div>
+        <div>
+            <div class="mgr-stat-label">KYC Pending</div>
+            <div class="mgr-stat-value">@ViewBag.PendingKyc</div>
+        </div>
+    </div>
+    <div class="mgr-stat">
+        <div class="mgr-stat-icon orange"><i class="bi bi-flag-fill"></i></div>
+        <div>
+            <div class="mgr-stat-label">Flagged Tx</div>
+            <div class="mgr-stat-value">@ViewBag.FlaggedTx</div>
+        </div>
+    </div>
+    <div class="mgr-stat">
+        <div class="mgr-stat-icon gray"><i class="bi bi-envelope-fill"></i></div>
+        <div>
+            <div class="mgr-stat-label">Unread Messages</div>
+            <div class="mgr-stat-value">@ViewBag.UnreadMessages</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="mgr-card">
+            <div class="mgr-card-header"><i class="bi bi-lightning-charge-fill me-2 text-warning"></i>Quick Actions</div>
+            <div class="mgr-card-body p-0">
+                <a asp-action="LoanUnderwriting" class="d-flex align-items-center gap-3 px-4 py-3 text-decoration-none border-bottom" style="color: var(--mgr-text); transition: background .15s;" onmouseover="this.style.background='#f8f9fa'" onmouseout="this.style.background=''">
+                    <i class="bi bi-file-earmark-check-fill text-warning" style="font-size:1.2rem;"></i>
+                    <div>
+                        <div class="fw-bold">Loan Underwriting</div>
+                        <div class="text-muted small">Review &amp; approve applications</div>
+                    </div>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </a>
+                <a asp-action="KycManagement" class="d-flex align-items-center gap-3 px-4 py-3 text-decoration-none border-bottom" style="color: var(--mgr-text); transition: background .15s;" onmouseover="this.style.background='#f8f9fa'" onmouseout="this.style.background=''">
+                    <i class="bi bi-person-vcard-fill text-purple" style="font-size:1.2rem; color:#7b1fa2;"></i>
+                    <div>
+                        <div class="fw-bold">KYC Approval Queue</div>
+                        <div class="text-muted small">Verify customer identities</div>
+                    </div>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </a>
+                <a asp-action="AccountManagement" class="d-flex align-items-center gap-3 px-4 py-3 text-decoration-none border-bottom" style="color: var(--mgr-text); transition: background .15s;" onmouseover="this.style.background='#f8f9fa'" onmouseout="this.style.background=''">
+                    <i class="bi bi-people-fill text-primary" style="font-size:1.2rem;"></i>
+                    <div>
+                        <div class="fw-bold">Account Management</div>
+                        <div class="text-muted small">Freeze accounts, edit profiles</div>
+                    </div>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </a>
+                <a asp-action="FlaggedTransactions" class="d-flex align-items-center gap-3 px-4 py-3 text-decoration-none border-bottom" style="color: var(--mgr-text); transition: background .15s;" onmouseover="this.style.background='#f8f9fa'" onmouseout="this.style.background=''">
+                    <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size:1.2rem;"></i>
+                    <div>
+                        <div class="fw-bold">Flagged Transactions</div>
+                        <div class="text-muted small">High-value &amp; suspicious activity</div>
+                    </div>
+                    <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                </a>
+                <a asp-action="SupportInbox" asp-controller="Banking" class="d-flex align-items-center gap-3 px-4 py-3 text-decoration-none" style="color: var(--mgr-text); transition: background .15s;" onmouseover="this.style.background='#f8f9fa'" onmouseout="this.style.background=''">
+                    <i class="bi bi-inbox-fill text-success" style="font-size:1.2rem;"></i>
+                    <div>
+                        <div class="fw-bold">Support Inbox</div>
+                        <div class="text-muted small">Customer messages</div>
+                    </div>
+                    @if ((int)(ViewBag.UnreadMessages ?? 0) > 0)
+                    {
+                        <span class="badge bg-danger ms-auto">@ViewBag.UnreadMessages</span>
+                    }
+                    else
+                    {
+                        <i class="bi bi-chevron-right ms-auto text-muted"></i>
+                    }
+                </a>
+            </div>
+        </div>
+
+        <div class="mgr-card">
+            <div class="mgr-card-header"><i class="bi bi-percent me-2"></i>Interest Rate Control</div>
+            <div class="mgr-card-body">
+                @if (ViewBag.InterestRates != null)
+                {
+                    @foreach (var rate in (List<NeonBank.Models.InterestRate>)ViewBag.InterestRates)
+                    {
+                        <div class="border rounded p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold small">@rate.AccountType</span>
+                                <span class="badge bg-success">@rate.Rate% p.a.</span>
+                            </div>
+                            <form asp-action="UpdateInterestRate" method="post" class="d-flex gap-2">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="rateId" value="@rate.Id" />
+                                <input name="rate" type="number" step="0.01" min="0" max="100" value="@rate.Rate"
+                                       class="form-control form-control-sm" style="max-width:90px;" />
+                                <button type="submit" class="btn btn-sm btn-mgr-teal">Update</button>
+                            </form>
+                            <small class="text-muted d-block mt-1">Updated @rate.LastUpdated.ToString("MMM dd, yyyy") by @rate.UpdatedBy</small>
+                        </div>
+                    }
+                }
+                <form asp-action="ApplyMonthlyInterest" asp-controller="Banking" method="post" class="mt-2">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-mgr-primary w-100"
+                            onclick="return confirm('Apply monthly interest to all eligible accounts?')">
+                        <i class="bi bi-calculator me-1"></i>Apply Monthly Interest
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="mgr-card mb-4">
+            <div class="mgr-card-header">
+                <span><i class="bi bi-shield-exclamation me-2 text-danger"></i>Recent Flagged Transactions (&ge;$10,000)</span>
+                <a asp-action="FlaggedTransactions" class="btn btn-mgr-outline btn-sm">View All</a>
+            </div>
+            <div class="mgr-card-body p-0">
+                @if (ViewBag.FlaggedTransactions is List<NeonBank.Models.Transaction> flagged && flagged.Any())
+                {
+                    <table class="mgr-table">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Client</th>
+                                <th>Description</th>
+                                <th>Date</th>
+                                <th class="text-end pe-4">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var tx in flagged)
+                            {
+                                <tr>
+                                    <td class="ps-4 fw-bold">@(tx.Account?.User?.FullName ?? "Unknown")</td>
+                                    <td class="text-muted small">@tx.Description</td>
+                                    <td class="text-muted small">@tx.TransactionDate.ToString("MMM dd, HH:mm")</td>
+                                    <td class="text-end pe-4 fw-bold @(tx.Amount < 0 ? "text-danger" : "text-success")">
+                                        @(tx.Amount < 0 ? "-" : "+")$@Math.Abs(tx.Amount).ToString("N2")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-check-circle text-success" style="font-size:1.8rem;"></i>
+                        <p class="mt-2 mb-0">No flagged transactions at this time.</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="mgr-card">
+            <div class="mgr-card-header"><i class="bi bi-megaphone-fill me-2"></i>Broadcast Announcement to Customers</div>
+            <div class="mgr-card-body">
+                <form asp-action="PostNews" asp-controller="Banking" method="post" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-md-5">
+                        <label class="mgr-form-label">Headline</label>
+                        <input name="title" class="mgr-input form-control" placeholder="e.g. Branch Maintenance" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="mgr-form-label">Priority</label>
+                        <select name="priority" class="mgr-input form-select">
+                            <option value="Normal">Normal</option>
+                            <option value="Urgent">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="mgr-form-label">Message</label>
+                        <input name="content" class="mgr-input form-control" placeholder="Message details..." required />
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-mgr-teal">
+                            <i class="bi bi-broadcast me-1"></i>Broadcast
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

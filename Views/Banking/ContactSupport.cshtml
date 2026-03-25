@@ -1,36 +1,118 @@
 @{
     ViewData["Title"] = "Contact Support";
+    Layout = "_Layout";
 }
 
-<div class="row justify-content-center mt-5">
-    <div class="col-md-7">
-        <div class="card shadow border-0" style="border-radius: 14px; overflow: hidden;">
-            <div style="background: linear-gradient(135deg, #002d72, #b2945e); padding: 25px; text-align: center;">
-                <i class="bi bi-headset" style="font-size: 2.5rem; color: white;"></i>
-                <h3 class="mt-2 fw-bold text-white">Secure Communication Channel</h3>
-                <p class="text-white-50 small mb-0">Direct line to institutional support</p>
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h3 class="fw-bold"><i class="bi bi-headset me-2 text-primary"></i>Contact Support</h3>
+            <p class="text-muted">We are here to help. Choose how you'd like to reach us.</p>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show"><i class="bi bi-check-circle me-2"></i>@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show"><i class="bi bi-exclamation-circle me-2"></i>@TempData["Error"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <a href="/Banking/SupportTickets" class="card border-0 shadow-sm text-decoration-none h-100 text-dark">
+                <div class="card-body p-4 text-center">
+                    <i class="bi bi-ticket-perforated text-primary" style="font-size:2.5rem;"></i>
+                    <h5 class="mt-3 fw-semibold">Support Ticket</h5>
+                    <p class="text-muted small">Create a ticket and track its status. Best for non-urgent issues.</p>
+                    <span class="btn btn-outline-primary btn-sm">Open Ticket</span>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100" onclick="document.getElementById('messageTab').click()" style="cursor:pointer;">
+                <div class="card-body p-4 text-center">
+                    <i class="bi bi-envelope text-success" style="font-size:2.5rem;"></i>
+                    <h5 class="mt-3 fw-semibold">Send Message</h5>
+                    <p class="text-muted small">Send us a direct message. We'll respond within 24 hours.</p>
+                    <span class="btn btn-outline-success btn-sm">Send Message</span>
+                </div>
             </div>
-            <div class="card-body p-5">
-                <form asp-action="SendMessage" asp-controller="Banking" method="post">
+        </div>
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm h-100" onclick="document.getElementById('callbackTab').click()" style="cursor:pointer;">
+                <div class="card-body p-4 text-center">
+                    <i class="bi bi-telephone text-warning" style="font-size:2.5rem;"></i>
+                    <h5 class="mt-3 fw-semibold">Request Callback</h5>
+                    <p class="text-muted small">Schedule a call with our support team at your convenient time.</p>
+                    <span class="btn btn-outline-warning btn-sm">Schedule Call</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-bottom">
+            <ul class="nav nav-tabs card-header-tabs">
+                <li class="nav-item"><button class="nav-link active" id="messageTab" data-bs-toggle="tab" data-bs-target="#messagePane">Send Message</button></li>
+                <li class="nav-item"><button class="nav-link" id="callbackTab" data-bs-toggle="tab" data-bs-target="#callbackPane">Request Callback</button></li>
+                <li class="nav-item"><a class="nav-link" href="/Banking/Faq"><i class="bi bi-question-circle me-1"></i>FAQ</a></li>
+            </ul>
+        </div>
+        <div class="tab-content card-body p-4">
+            <div class="tab-pane fade show active" id="messagePane">
+                <h6 class="fw-semibold mb-3">Send a Message</h6>
+                <form asp-action="SendMessage" method="post">
                     @Html.AntiForgeryToken()
-                    <div class="mb-3">
-                        <label class="fw-bold">Subject</label>
-                        <input name="subject" class="form-control" placeholder="e.g. Wire Transfer Inquiry" required />
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Subject</label>
+                            <input type="text" name="subject" class="form-control" placeholder="Brief summary of your issue" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Message</label>
+                            <textarea name="message" class="form-control" rows="5" placeholder="Describe your issue or question in detail..." required></textarea>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-send me-1"></i>Send Message
+                            </button>
+                        </div>
                     </div>
-                    <div class="mb-4">
-                        <label class="fw-bold">Message Details</label>
-                        <textarea name="message" class="form-control" rows="6"
-                                  placeholder="Please describe your issue in detail..." required></textarea>
-                    </div>
-                    <button type="submit" class="btn btn-bank w-100 py-2">
-                        <i class="bi bi-send me-2"></i>Send Message to Support
-                    </button>
                 </form>
             </div>
-            <div class="card-footer bg-light text-center py-3">
-                <small class="text-muted">
-                    <i class="bi bi-clock me-1"></i>Typical response time: within 2–4 business hours
-                </small>
+
+            <div class="tab-pane fade" id="callbackPane">
+                <h6 class="fw-semibold mb-3">Request a Callback</h6>
+                <form asp-action="RequestCallback" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Phone Number</label>
+                            <input type="tel" name="phoneNumber" class="form-control" placeholder="+1 (555) 000-0000" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Preferred Call Time</label>
+                            <select name="preferredTime" class="form-select" required>
+                                <option value="">Select time slot</option>
+                                <option value="Morning 9AM-12PM">Morning (9AM - 12PM)</option>
+                                <option value="Afternoon 12PM-3PM">Afternoon (12PM - 3PM)</option>
+                                <option value="Evening 3PM-6PM">Evening (3PM - 6PM)</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Reason for Call</label>
+                            <input type="text" name="reason" class="form-control" placeholder="Brief reason for callback" required>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-warning text-dark">
+                                <i class="bi bi-telephone me-1"></i>Request Callback
+                            </button>
+                        </div>
+                    </div>
+                </form>
             </div>
         </div>
     </div>

@@ -1,0 +1,31 @@
+# .gitignore for NeonBank ASP.NET Core project
+
+## Build outputs
+
+bin/
+obj/
+
+## Visual Studio files
+
+.vs/
+*.user
+*.suo
+
+## Sensitive config — DO NOT upload
+
+appsettings.json
+appsettings.Development.json
+
+## KYC uploads — real ID photos
+
+wwwroot/kyc-uploads/
+
+## NuGet packages
+
+packages/
+*.nupkg
+
+## OS files
+
+.DS_Store
+Thumbs.db

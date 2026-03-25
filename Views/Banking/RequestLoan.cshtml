@@ -1,49 +1,169 @@
 @{
     ViewData["Title"] = "Loan Application";
+    var myLoans = ViewBag.MyLoans as List<NeonBank.Models.LoanApplication>;
+    var rates = ViewBag.InterestRates as List<NeonBank.Models.InterestRate>;
+    bool hasPending = myLoans?.Any(l => l.Status == "Pending") ?? false;
 }
 
-<div class="row justify-content-center mt-5">
-    <div class="col-md-6">
-        <div class="card shadow border-0" style="border-radius: 14px; overflow: hidden;">
-            <div style="background: #002d72; padding: 25px; text-align: center;">
-                <i class="bi bi-bank" style="font-size: 2.5rem; color: #b2945e;"></i>
-                <h3 class="mt-2 fw-bold text-white">Institutional Loan Request</h3>
-                <p class="text-white-50 small mb-0">Submit your credit application for admin review</p>
+<div class="row justify-content-center mt-3">
+    <div class="col-md-7">
+        <div class="card shadow-sm border-0 mb-4" style="border-radius: 12px; overflow: hidden;">
+            <div style="background: #002d72; padding: 24px; text-align: center;">
+                <i class="bi bi-bank" style="font-size: 2.2rem; color: #b2945e;"></i>
+                <h4 class="mt-2 fw-bold text-white mb-1">Institutional Loan Request</h4>
+                <p class="text-white-50 small mb-0">Submit a credit application for manager review</p>
             </div>
-            <div class="card-body p-5">
-                @if (TempData["Error"] != null)
+
+            @if (rates != null && rates.Any())
+            {
+                <div class="px-4 py-3 border-bottom bg-light">
+                    <small class="fw-bold text-muted text-uppercase" style="font-size:.72rem; letter-spacing:.5px;">
+                        <i class="bi bi-percent me-1"></i>Current Interest Rates
+                    </small>
+                    <div class="d-flex gap-3 mt-1 flex-wrap">
+                        @foreach (var r in rates)
+                        {
+                            <span class="badge bg-success py-2 px-3" style="font-size:.82rem;">@r.AccountType: @r.Rate% p.a.</span>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="card-body p-4">
+                @if (hasPending)
                 {
-                    <div class="alert alert-danger">
-                        <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Error"]
+                    <div class="alert alert-info border-0 mb-3">
+                        <i class="bi bi-clock-history me-2"></i>
+                        You have a pending loan application currently under review. You cannot submit another until it is resolved.
                     </div>
                 }
-
-                <div class="alert alert-info border-0" style="background: #e8f0ff;">
-                    <i class="bi bi-info-circle me-2"></i>
-                    <strong>How it works:</strong> Submit your loan request and an admin will review and approve the funds directly to your account.
-                </div>
-
-                <form asp-action="SubmitLoan" asp-controller="Banking" method="post">
-                    @Html.AntiForgeryToken()
-                    <div class="mb-4">
-                        <label class="fw-bold">Requested Credit Amount (USD)</label>
-                        <div class="input-group input-group-lg">
-                            <span class="input-group-text">$</span>
-                            <input name="amount" type="number" step="0.01" min="1"
-                                   class="form-control" placeholder="e.g. 5000.00" required />
-                        </div>
-                        <small class="text-muted">Minimum request: $1.00</small>
+                else
+                {
+                    <div class="alert alert-light border mb-3">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>How it works:</strong> Submit your request. The bank manager will review your credit score, purpose, and account standing before approving funds. Approved loans are disbursed directly to your account.
                     </div>
-                    <button type="submit" class="btn btn-bank w-100 py-2">
-                        <i class="bi bi-send me-2"></i>Submit Loan Application
-                    </button>
-                </form>
+
+                    <form asp-action="SubmitLoan" asp-controller="Banking" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label class="fw-bold small">Requested Amount (USD)</label>
+                            <div class="input-group input-group-lg">
+                                <span class="input-group-text">$</span>
+                                <input name="amount" type="number" step="0.01" min="1"
+                                       class="form-control" placeholder="e.g. 5000.00" required />
+                            </div>
+                            <small class="text-muted">Minimum: $1.00</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="fw-bold small">Loan Type</label>
+                            <select name="loanType" class="form-select form-select-lg" required>
+                                <option value="PersonalLoan">Personal Loan</option>
+                                <option value="HomeLoan">Home Loan</option>
+                                <option value="VehicleLoan">Vehicle Loan</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="fw-bold small">Loan Purpose</label>
+                            <select name="purpose" class="form-select form-select-lg" required>
+                                <option value="">— Select a purpose —</option>
+                                <option value="Home Improvement">Home Improvement</option>
+                                <option value="Education">Education</option>
+                                <option value="Business Expansion">Business Expansion</option>
+                                <option value="Medical Expenses">Medical Expenses</option>
+                                <option value="Vehicle Purchase">Vehicle Purchase</option>
+                                <option value="Debt Consolidation">Debt Consolidation</option>
+                                <option value="Personal Use">Personal Use</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="fw-bold small">Tenure (Months)</label>
+                            <select name="tenureMonths" class="form-select form-select-lg" required>
+                                <option value="6">6 Months</option>
+                                <option value="12" selected>12 Months (1 Year)</option>
+                                <option value="24">24 Months (2 Years)</option>
+                                <option value="36">36 Months (3 Years)</option>
+                                <option value="60">60 Months (5 Years)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-bank w-100 py-2">
+                            <i class="bi bi-send me-2"></i>Submit Loan Application
+                        </button>
+                    </form>
+                }
             </div>
-            <div class="card-footer bg-light text-center py-3">
+            <div class="card-footer bg-light text-center py-2">
                 <small class="text-muted">
-                    <i class="bi bi-shield-check me-1"></i>All loan applications are reviewed within 24 business hours.
+                    <i class="bi bi-shield-check me-1"></i>Applications are reviewed by the bank manager within 24 business hours.
                 </small>
             </div>
         </div>
+
+        @if (myLoans != null && myLoans.Any())
+        {
+            <div class="card shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
+                <div class="card-header bg-white border-bottom fw-bold" style="color: #002d72;">
+                    <i class="bi bi-file-earmark-text me-2"></i>My Loan History
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead style="background:#f8f9fa;">
+                            <tr>
+                                <th class="ps-4">Amount</th>
+                                <th>Purpose</th>
+                                <th>Applied</th>
+                                <th>Status</th>
+                                <th>Info</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var loan in myLoans)
+                            {
+                                <tr>
+                                    <td class="ps-4 fw-bold">$@loan.RequestedAmount.ToString("N2")</td>
+                                    <td class="text-muted small">@loan.Purpose</td>
+                                    <td class="text-muted small">@loan.AppliedDate.ToString("MMM dd, yyyy")</td>
+                                    <td>
+                                        <span class="badge @(loan.Status == "Approved" ? "bg-success" : loan.Status == "Rejected" ? "bg-danger" : "bg-warning text-dark")">
+                                            @loan.Status
+                                        </span>
+                                    </td>
+                                    <td class="small">
+                                        @if (loan.Status == "Approved")
+                                        {
+                                            <span class="text-success fw-bold">
+                                                <i class="bi bi-check-circle me-1"></i>+$@loan.RequestedAmount.ToString("N2") added to balance
+                                            </span>
+                                        }
+                                        else if (loan.Status == "Rejected")
+                                        {
+                                            <span class="text-danger">
+                                                <i class="bi bi-x-circle me-1"></i>
+                                                @(string.IsNullOrEmpty(loan.RejectionReason) ? "Application rejected" : loan.RejectionReason)
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted"><i class="bi bi-clock me-1"></i>Under review</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (loan.Status == "Approved")
+                                        {
+                                            <a asp-controller="Banking" asp-action="LoanRepaymentSchedule"
+                                               asp-route-loanId="@loan.Id" class="btn btn-sm btn-outline-primary">
+                                                <i class="bi bi-calendar2-check me-1"></i>Schedule
+                                            </a>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
     </div>
 </div>

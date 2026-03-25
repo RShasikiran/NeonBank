@@ -1,0 +1,133 @@
+@model NeonBank.Models.SupportTicket
+@{
+    ViewData["Title"] = "Ticket Detail";
+    Layout = "_Layout";
+    bool isStaff = User.IsInRole("Manager") || User.IsInRole("Admin");
+}
+
+<div class="container py-4" style="max-width:800px;">
+    <div class="row mb-4">
+        <div class="col">
+            <h3 class="fw-bold"><i class="bi bi-ticket-perforated me-2 text-primary"></i>@Model.TicketNumber</h3>
+            <p class="text-muted mb-0">@Model.Subject</p>
+        </div>
+        <div class="col-auto d-flex gap-2">
+            @if (isStaff)
+            { <a href="/Banking/ManagerTickets" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>All Tickets</a> }
+            else
+            { <a href="/Banking/SupportTickets" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>My Tickets</a> }
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show"><i class="bi bi-check-circle me-2"></i>@TempData["Success"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body p-4">
+            <div class="row g-3 mb-3">
+                <div class="col-md-3 text-center">
+                    <div class="small text-muted">Status</div>
+                    @if (Model.Status == "Open")
+                    { <span class="badge bg-primary fs-6">Open</span> }
+                    else if (Model.Status == "InProgress")
+                    { <span class="badge bg-info fs-6">In Progress</span> }
+                    else if (Model.Status == "Resolved")
+                    { <span class="badge bg-success fs-6">Resolved</span> }
+                    else
+                    { <span class="badge bg-secondary fs-6">Closed</span> }
+                </div>
+                <div class="col-md-3 text-center">
+                    <div class="small text-muted">Category</div>
+                    <span class="badge bg-secondary fs-6">@Model.Category</span>
+                </div>
+                <div class="col-md-3 text-center">
+                    <div class="small text-muted">Priority</div>
+                    @if (Model.Priority == "Urgent") { <span class="badge bg-danger fs-6">Urgent</span> }
+                    else if (Model.Priority == "High") { <span class="badge bg-warning text-dark fs-6">High</span> }
+                    else { <span class="badge bg-primary fs-6">@Model.Priority</span> }
+                </div>
+                <div class="col-md-3 text-center">
+                    <div class="small text-muted">Created</div>
+                    <div class="small fw-semibold">@Model.CreatedDate.ToString("MMM dd, yyyy")</div>
+                </div>
+            </div>
+            @if (isStaff && Model.User != null)
+            {
+                <div class="alert alert-light border py-2 mb-3">
+                    <strong>Customer:</strong> @Model.User.FullName — @Model.User.Email
+                </div>
+            }
+            <div class="bg-light rounded p-3">
+                <div class="small text-muted mb-1">Original Description</div>
+                <p class="mb-0">@Model.Description</p>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Replies.Any())
+    {
+        <div class="mb-3">
+            @foreach (var reply in Model.Replies.OrderBy(r => r.SentDate))
+            {
+                bool isStaffReply = reply.SenderRole == "Manager" || reply.SenderRole == "Admin";
+                <div class="d-flex @(isStaffReply ? "justify-content-start" : "justify-content-end") mb-3">
+                    <div class="card border-0 shadow-sm @(isStaffReply ? "bg-primary text-white" : "bg-light")" style="max-width:75%;">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="small fw-semibold">@reply.SenderName</span>
+                                <span class="small @(isStaffReply ? "text-white-50" : "text-muted") ms-3">@reply.SentDate.ToString("MMM dd HH:mm")</span>
+                            </div>
+                            <p class="mb-0 small">@reply.Message</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    @if (Model.Status != "Resolved" && Model.Status != "Closed")
+    {
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body p-3">
+                <form asp-action="ReplyTicket" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <div class="input-group">
+                        <textarea name="message" class="form-control" rows="2" placeholder="Type your reply..." required></textarea>
+                        <button type="submit" class="btn btn-primary px-3"><i class="bi bi-send-fill"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (isStaff && Model.Status != "Resolved" && Model.Status != "Closed")
+    {
+        <div class="card border-0 shadow-sm border-success">
+            <div class="card-header bg-success text-white py-2">
+                <h6 class="mb-0"><i class="bi bi-check-circle me-2"></i>Resolve Ticket</h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="ResolveTicket" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ticketId" value="@Model.Id" />
+                    <div class="input-group">
+                        <input type="text" name="resolution" class="form-control" placeholder="Resolution summary..." required>
+                        <button type="submit" class="btn btn-success">Mark Resolved</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (Model.Status == "Resolved")
+    {
+        <div class="alert alert-success">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <strong>Resolved on @Model.ResolvedDate?.ToString("MMM dd, yyyy")</strong> by @Model.AssignedTo
+            <br>@Model.Resolution
+        </div>
+    }
+</div>

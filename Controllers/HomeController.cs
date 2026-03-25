@@ -25,16 +25,43 @@ namespace NeonBank.Controllers
                 return RedirectToAction("Login", "Account");
 
             var userId = int.Parse(userIdStr);
+
             var account = await _context.Accounts
+                .Include(a => a.Transactions)
                 .FirstOrDefaultAsync(a => a.UserId == userId);
 
-            // ✅ FIX: Account could be null if something went wrong during registration
             if (account == null)
             {
                 ViewBag.Error = "No account found linked to your profile. Please contact support.";
+                ViewBag.News = new List<Announcement>();
+                return View(account);
             }
 
-            // Fetch announcements for the dashboard news section
+            // Recent transactions for activity feed
+            ViewBag.RecentTransactions = account.Transactions
+                .OrderByDescending(t => t.TransactionDate)
+                .Take(5)
+                .ToList();
+
+            // Beneficiaries for quick transfer dropdown
+            ViewBag.Beneficiaries = await _context.Beneficiaries
+                .Where(b => b.UserId == userId && b.IsActive)
+                .OrderBy(b => b.NickName)
+                .Take(5)
+                .ToListAsync();
+
+            // Summary counts
+            ViewBag.ActiveFDs = await _context.FixedDeposits.CountAsync(f => f.UserId == userId && f.Status == "Active");
+            ViewBag.ActiveRDs = await _context.RecurringDeposits.CountAsync(r => r.UserId == userId && r.Status == "Active");
+            ViewBag.ActiveLoans = await _context.LoanApplications.CountAsync(l => l.UserId == userId && l.Status == "Approved");
+            ViewBag.OpenTickets = await _context.SupportTickets.CountAsync(t => t.UserId == userId && (t.Status == "Open" || t.Status == "InProgress"));
+
+            // Due EMIs in next 7 days
+            ViewBag.PendingEMIs = await _context.LoanRepayments
+                .Include(r => r.Loan)
+                .CountAsync(r => r.Loan!.UserId == userId && r.Status == "Pending" && r.DueDate <= DateTime.Now.AddDays(7));
+
+            // Announcements
             ViewBag.News = await _context.Announcements
                 .OrderByDescending(a => a.PostedDate)
                 .Take(3)

@@ -1,0 +1,226 @@
+@model NeonBank.Models.Account
+@{
+    ViewData["Title"] = "Spending Analytics";
+    Layout = "_Layout";
+    var categoryTotals = ViewBag.CategoryTotals as IEnumerable<dynamic>;
+    decimal totalSpent = ViewBag.TotalSpent ?? 0m;
+    decimal totalReceived = ViewBag.TotalReceived ?? 0m;
+    int txCount = ViewBag.TransactionCount ?? 0;
+    int creditScore = ViewBag.CreditScore ?? 700;
+    int activeFDs = ViewBag.ActiveFDs ?? 0;
+    int activeLoans = ViewBag.ActiveLoans ?? 0;
+}
+
+<div class="container py-4">
+    <div class="row mb-4">
+        <div class="col">
+            <h3 class="fw-bold"><i class="bi bi-bar-chart-line me-2 text-primary"></i>Spending Analytics</h3>
+            <p class="text-muted">Your financial overview for the last 30 days.</p>
+        </div>
+    </div>
+
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show"><i class="bi bi-exclamation-circle me-2"></i>@TempData["Error"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3">
+                <div class="small text-muted mb-1">Current Balance</div>
+                <div class="fs-4 fw-bold text-primary">$@Model.Balance.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3">
+                <div class="small text-muted mb-1">Total Spent (30d)</div>
+                <div class="fs-4 fw-bold text-danger">$@totalSpent.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3">
+                <div class="small text-muted mb-1">Total Received (30d)</div>
+                <div class="fs-4 fw-bold text-success">$@totalReceived.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm text-center p-3">
+                <div class="small text-muted mb-1">Transactions (30d)</div>
+                <div class="fs-4 fw-bold text-secondary">@txCount</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-pie-chart me-2 text-primary"></i>Spending by Category</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="categoryChart" height="200"></canvas>
+                    @if (categoryTotals != null)
+                    {
+                        <div class="mt-3">
+                            @foreach (var cat in categoryTotals)
+                            {
+                                decimal pct = totalSpent > 0 ? Math.Round((decimal)cat.Total / totalSpent * 100, 1) : 0;
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="small">@cat.Category</span>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress flex-grow-1" style="width:80px;height:6px;">
+                                            <div class="progress-bar bg-primary" style="width:@pct%"></div>
+                                        </div>
+                                        <span class="small fw-semibold">$@((decimal)cat.Total).ToString("N0")</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted text-center small mt-3">No spending data available.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-speedometer2 me-2 text-warning"></i>Credit Score</h6>
+                </div>
+                <div class="card-body text-center">
+                    <div class="position-relative d-inline-block my-3">
+                        <canvas id="scoreGauge" width="180" height="180"></canvas>
+                        <div class="position-absolute top-50 start-50 translate-middle text-center">
+                            <div class="fs-2 fw-bold @(creditScore >= 750 ? "text-success" : creditScore >= 650 ? "text-warning" : "text-danger")">@creditScore</div>
+                            <div class="small text-muted">out of 850</div>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        @if (creditScore >= 750)
+                        { <span class="badge bg-success fs-6">Excellent</span> }
+                        else if (creditScore >= 650)
+                        { <span class="badge bg-warning text-dark fs-6">Good</span> }
+                        else
+                        { <span class="badge bg-danger fs-6">Fair</span> }
+                    </div>
+                    <p class="small text-muted mt-2">Based on your account activity and loan repayment history.</p>
+                    <div class="row g-2 mt-2 text-center">
+                        <div class="col-6">
+                            <div class="bg-light rounded p-2">
+                                <div class="small text-muted">Active FDs</div>
+                                <div class="fw-bold">@activeFDs</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="bg-light rounded p-2">
+                                <div class="small text-muted">Active Loans</div>
+                                <div class="fw-bold">@activeLoans</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="mb-0 fw-semibold"><i class="bi bi-graph-up me-2 text-success"></i>Net Cash Flow (30d)</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="flowChart" height="200"></canvas>
+                    <div class="row g-2 mt-2 text-center">
+                        <div class="col-6">
+                            <div class="bg-success bg-opacity-10 rounded p-2">
+                                <div class="small text-muted">Money In</div>
+                                <div class="fw-bold text-success">+$@totalReceived.ToString("N0")</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="bg-danger bg-opacity-10 rounded p-2">
+                                <div class="small text-muted">Money Out</div>
+                                <div class="fw-bold text-danger">-$@totalSpent.ToString("N0")</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <a href="/Banking/FixedDeposits" class="card border-0 shadow-sm text-decoration-none h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-success bg-opacity-10 p-3"><i class="bi bi-piggy-bank fs-4 text-success"></i></div>
+                    <div><div class="fw-semibold">Fixed Deposits</div><div class="small text-muted">Grow your savings</div></div>
+                    <i class="bi bi-arrow-right ms-auto text-muted"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="/Banking/EmiCalculator" class="card border-0 shadow-sm text-decoration-none h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-primary bg-opacity-10 p-3"><i class="bi bi-calculator fs-4 text-primary"></i></div>
+                    <div><div class="fw-semibold">EMI Calculator</div><div class="small text-muted">Plan your loans</div></div>
+                    <i class="bi bi-arrow-right ms-auto text-muted"></i>
+                </div>
+            </a>
+        </div>
+        <div class="col-md-4">
+            <a href="/Banking/TransactionHistory" class="card border-0 shadow-sm text-decoration-none h-100">
+                <div class="card-body d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-info bg-opacity-10 p-3"><i class="bi bi-receipt fs-4 text-info"></i></div>
+                    <div><div class="fw-semibold">Full Statement</div><div class="small text-muted">All transactions</div></div>
+                    <i class="bi bi-arrow-right ms-auto text-muted"></i>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<script>
+    // Category Pie Chart
+    @if (categoryTotals != null)
+    {
+        <text>
+        const catLabels = [@Html.Raw(string.Join(",", ((IEnumerable<dynamic>)categoryTotals).Select(c => $"'{c.Category}'")))];
+        const catData = [@Html.Raw(string.Join(",", ((IEnumerable<dynamic>)categoryTotals).Select(c => ((decimal)c.Total).ToString("F2"))))];
+        new Chart(document.getElementById('categoryChart'), {
+            type: 'doughnut',
+            data: {
+                labels: catLabels,
+                datasets: [{ data: catData, backgroundColor: ['#0d6efd','#198754','#dc3545','#ffc107','#0dcaf0','#6f42c1','#fd7e14'], borderWidth: 2 }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+        </text>
+    }
+
+    // Flow Bar Chart
+    new Chart(document.getElementById('flowChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Money In', 'Money Out'],
+            datasets: [{
+                data: [@totalReceived.ToString("F2"), @totalSpent.ToString("F2")],
+                backgroundColor: ['rgba(25,135,84,0.7)', 'rgba(220,53,69,0.7)'],
+                borderRadius: 6
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+
+    // Credit Score Gauge
+    const scoreCanvas = document.getElementById('scoreGauge');
+    const ctx = scoreCanvas.getContext('2d');
+    const score = @creditScore;
+    const pct = score / 850;
+    ctx.clearRect(0, 0, 180, 180);
+    ctx.beginPath(); ctx.arc(90, 90, 70, Math.PI, 2 * Math.PI); ctx.strokeStyle = '#e9ecef'; ctx.lineWidth = 14; ctx.stroke();
+    ctx.beginPath(); ctx.arc(90, 90, 70, Math.PI, Math.PI + (Math.PI * pct)); ctx.strokeStyle = score >= 750 ? '#198754' : score >= 650 ? '#ffc107' : '#dc3545'; ctx.lineWidth = 14; ctx.stroke();
+</script>

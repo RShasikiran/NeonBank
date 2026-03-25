@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NeonBank Admin — @ViewData["Title"]</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+    <style>
+        :root {
+            --adm-bg: #f0f2f5;
+            --adm-sidebar: #1a2035;
+            --adm-sidebar-accent: #243050;
+            --adm-gold: #c9a84c;
+            --adm-text: #2c3e50;
+            --adm-muted: #6c757d;
+            --adm-border: #dee2e6;
+            --adm-white: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--adm-bg);
+            color: var(--adm-text);
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top bar */
+        .adm-topbar {
+            background: var(--adm-sidebar);
+            border-bottom: 3px solid var(--adm-gold);
+            height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            box-shadow: 0 2px 8px rgba(0,0,0,.3);
+        }
+
+        .adm-brand {
+            font-size: 1.3rem;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #fff;
+            text-decoration: none;
+        }
+
+            .adm-brand span {
+                color: var(--adm-gold);
+            }
+
+            .adm-brand .adm-badge {
+                background: #c0392b;
+                color: #fff;
+                font-size: 0.6rem;
+                padding: 2px 7px;
+                border-radius: 3px;
+                margin-left: 8px;
+                letter-spacing: 1px;
+                vertical-align: middle;
+                font-weight: 700;
+            }
+
+        .adm-nav {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .adm-nav-link {
+            color: rgba(255,255,255,.75);
+            text-decoration: none;
+            padding: 7px 13px;
+            border-radius: 4px;
+            font-size: 0.84rem;
+            font-weight: 500;
+            transition: all .2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+            .adm-nav-link:hover, .adm-nav-link.active {
+                background: rgba(201,168,76,.15);
+                color: var(--adm-gold);
+            }
+
+            .adm-nav-link.danger:hover {
+                background: rgba(220,53,69,.15);
+                color: #dc3545;
+            }
+
+        .adm-user-info {
+            color: rgba(255,255,255,.6);
+            font-size: 0.8rem;
+            padding: 0 12px;
+            border-left: 1px solid rgba(255,255,255,.15);
+            margin-left: 4px;
+        }
+
+        /* Main wrapper */
+        .adm-main {
+            flex: 1;
+        }
+
+        .adm-container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 28px 20px 60px;
+        }
+
+        /* Page header */
+        .adm-page-header {
+            background: var(--adm-white);
+            border: 1px solid var(--adm-border);
+            border-left: 4px solid var(--adm-gold);
+            border-radius: 6px;
+            padding: 18px 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 4px rgba(0,0,0,.06);
+        }
+
+        .adm-page-title {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--adm-sidebar);
+            margin: 0;
+        }
+
+        .adm-page-sub {
+            color: var(--adm-muted);
+            font-size: 0.8rem;
+            margin-top: 3px;
+        }
+
+        /* Cards */
+        .adm-card {
+            background: var(--adm-white);
+            border: 1px solid var(--adm-border);
+            border-radius: 6px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.06);
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .adm-card-header {
+            background: #f8f9fa;
+            border-bottom: 1px solid var(--adm-border);
+            padding: 14px 20px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--adm-sidebar);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .adm-card-body {
+            padding: 20px;
+        }
+
+        /* Stat cards */
+        .adm-stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .adm-stat {
+            background: var(--adm-white);
+            border: 1px solid var(--adm-border);
+            border-radius: 6px;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            box-shadow: 0 1px 4px rgba(0,0,0,.06);
+        }
+
+        .adm-stat-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+            .adm-stat-icon.gold {
+                background: #fff8e1;
+                color: #c9a84c;
+            }
+
+            .adm-stat-icon.blue {
+                background: #e3f2fd;
+                color: #1976d2;
+            }
+
+            .adm-stat-icon.red {
+                background: #ffebee;
+                color: #c62828;
+            }
+
+            .adm-stat-icon.green {
+                background: #e8f5e9;
+                color: #2e7d32;
+            }
+
+        .adm-stat-label {
+            font-size: 0.72rem;
+            color: var(--adm-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .adm-stat-value {
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: var(--adm-sidebar);
+            line-height: 1.2;
+        }
+
+        /* Tables */
+        .adm-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+            .adm-table thead th {
+                background: #f8f9fa;
+                color: var(--adm-muted);
+                font-size: 0.75rem;
+                text-transform: uppercase;
+                letter-spacing: .5px;
+                padding: 10px 16px;
+                border-bottom: 2px solid var(--adm-border);
+                font-weight: 700;
+            }
+
+            .adm-table tbody tr {
+                border-bottom: 1px solid #f0f2f5;
+                transition: background .15s;
+            }
+
+                .adm-table tbody tr:hover {
+                    background: #f8f9fa;
+                }
+
+            .adm-table tbody td {
+                padding: 12px 16px;
+                color: var(--adm-text);
+                font-size: 0.88rem;
+            }
+
+        /* Forms */
+        .adm-form-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--adm-muted);
+            text-transform: uppercase;
+            letter-spacing: .4px;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .adm-input {
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-size: 0.9rem;
+            color: var(--adm-text);
+            background: #fff;
+            width: 100%;
+            transition: border-color .2s;
+        }
+
+            .adm-input:focus {
+                outline: none;
+                border-color: var(--adm-gold);
+                box-shadow: 0 0 0 2px rgba(201,168,76,.2);
+            }
+
+            .adm-input option {
+                background: #fff;
+            }
+
+        /* Buttons */
+        .btn-adm-primary {
+            background: var(--adm-sidebar);
+            color: #fff;
+            border: none;
+            padding: 9px 20px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: background .2s;
+        }
+
+            .btn-adm-primary:hover {
+                background: #243050;
+            }
+
+        .btn-adm-gold {
+            background: var(--adm-gold);
+            color: var(--adm-sidebar);
+            border: none;
+            padding: 7px 16px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.84rem;
+            cursor: pointer;
+            transition: background .2s;
+        }
+
+            .btn-adm-gold:hover {
+                background: #b8941f;
+            }
+
+        .btn-adm-danger {
+            background: #dc3545;
+            color: #fff;
+            border: none;
+            padding: 7px 14px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.84rem;
+            cursor: pointer;
+            transition: background .2s;
+        }
+
+            .btn-adm-danger:hover {
+                background: #b02a37;
+            }
+
+        .btn-adm-outline {
+            background: transparent;
+            color: var(--adm-sidebar);
+            border: 1px solid var(--adm-border);
+            padding: 7px 14px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.84rem;
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+            .btn-adm-outline:hover {
+                background: #f0f2f5;
+                border-color: #adb5bd;
+            }
+
+        /* Alerts */
+        .alert-success {
+            background: #d1e7dd;
+            border-color: #a3cfbb;
+            color: #0a3622;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            border-color: #f1aeb5;
+            color: #58151c;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--adm-sidebar);
+            color: rgba(255,255,255,.5);
+            padding: 14px;
+            text-align: center;
+            font-size: 0.78rem;
+            border-top: 2px solid var(--adm-gold);
+        }
+
+            footer span {
+                color: var(--adm-gold);
+                font-weight: 700;
+            }
+
+        @@media (max-width: 992px) {
+            .adm-stats-row {
+                grid-template-columns: repeat(2,1fr);
+            }
+        }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <div class="adm-topbar">
+        <a class="adm-brand" asp-controller="Banking" asp-action="AdminDashboard">NEON<span>BANK</span><span class="adm-badge">ADMIN</span></a>
+        <div class="adm-nav">
+            <a class="adm-nav-link" asp-controller="Banking" asp-action="AdminDashboard"><i class="bi bi-shield-lock"></i>Control Panel</a>
+            <a class="adm-nav-link" asp-controller="Banking" asp-action="AuditLogs"><i class="bi bi-journal-text"></i>Audit Logs</a>
+            <a class="adm-nav-link" asp-controller="Banking" asp-action="SupportInbox"><i class="bi bi-inbox"></i>Support Inbox</a>
+            <span class="adm-user-info"><i class="bi bi-person-fill me-1"></i>@User.Identity!.Name</span>
+            <a class="adm-nav-link danger" asp-controller="Account" asp-action="Logout"><i class="bi bi-box-arrow-right"></i>Logout</a>
+        </div>
+    </div>
+    <div class="adm-main">
+        <div class="adm-container">
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+                    <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Error"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @RenderBody()
+        </div>
+    </div>
+    <footer>
+        <span>NEONBANK</span> &copy; @DateTime.Now.Year &mdash; Restricted Administrative Interface
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

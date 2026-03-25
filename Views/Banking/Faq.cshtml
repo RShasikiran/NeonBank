@@ -1,0 +1,92 @@
+@model List<NeonBank.Models.FaqItem>
+@{
+    ViewData["Title"] = "Help Center - FAQ";
+    Layout = "_Layout";
+    var categories = Model.Select(f => f.Category).Distinct().OrderBy(c => c).ToList();
+}
+
+<div class="container py-4">
+    <div class="text-center mb-5">
+        <i class="bi bi-question-circle-fill text-primary" style="font-size:3rem;"></i>
+        <h2 class="fw-bold mt-3">Help Center</h2>
+        <p class="text-muted">Find answers to common questions about NeonBank.</p>
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <input type="text" id="faqSearch" class="form-control form-control-lg" placeholder="Search FAQ...">
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4 justify-content-center">
+        @foreach (var cat in categories)
+        {
+            <div class="col-auto">
+                <button class="btn btn-outline-primary btn-sm category-filter" data-cat="@cat" onclick="filterCategory('@cat')">
+                    <i class="bi bi-tag me-1"></i>@cat
+                </button>
+            </div>
+        }
+        <div class="col-auto">
+            <button class="btn btn-primary btn-sm" onclick="filterCategory('all')">All</button>
+        </div>
+    </div>
+
+    @foreach (var cat in categories)
+    {
+        <div class="mb-4 category-section" data-cat="@cat">
+            <h5 class="fw-bold text-primary border-bottom pb-2 mb-3">
+                <i class="bi bi-folder me-2"></i>@cat
+            </h5>
+            <div class="accordion" id="accordion_@cat.Replace("/","")">
+                @{int idx = 0;}
+                @foreach (var faq in Model.Where(f => f.Category == cat))
+                {
+                    var collapseId = $"collapse_{faq.Id}";
+                    var headerId = $"header_{faq.Id}";
+                    idx++;
+                    <div class="accordion-item border-0 shadow-sm mb-2 rounded-3 faq-item" data-question="@faq.Question.ToLower()">
+                        <h2 class="accordion-header" id="@headerId">
+                            <button class="accordion-button collapsed rounded-3 fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId">
+                                <i class="bi bi-question-circle text-primary me-2"></i>@faq.Question
+                            </button>
+                        </h2>
+                        <div id="@collapseId" class="accordion-collapse collapse" data-bs-parent="#accordion_@cat.Replace("/","")">
+                            <div class="accordion-body text-muted">
+                                <i class="bi bi-check-circle text-success me-2"></i>@faq.Answer
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm mt-5 bg-primary text-white text-center p-4">
+        <h5><i class="bi bi-chat-dots me-2"></i>Still need help?</h5>
+        <p class="mb-3">Our support team is ready to assist you.</p>
+        <div class="d-flex gap-2 justify-content-center flex-wrap">
+            <a href="/Banking/SupportTickets" class="btn btn-light"><i class="bi bi-ticket me-1"></i>Create Support Ticket</a>
+            <a href="/Banking/ContactSupport" class="btn btn-outline-light"><i class="bi bi-envelope me-1"></i>Contact Support</a>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('faqSearch').addEventListener('input', function() {
+    const query = this.value.toLowerCase();
+    document.querySelectorAll('.faq-item').forEach(item => {
+        const q = item.getAttribute('data-question') || '';
+        item.style.display = q.includes(query) ? '' : 'none';
+    });
+    document.querySelectorAll('.category-section').forEach(section => {
+        const visible = [...section.querySelectorAll('.faq-item')].some(i => i.style.display !== 'none');
+        section.style.display = visible ? '' : 'none';
+    });
+});
+
+function filterCategory(cat) {
+    document.querySelectorAll('.category-section').forEach(s => {
+        s.style.display = (cat === 'all' || s.getAttribute('data-cat') === cat) ? '' : 'none';
+    });
+}
+</script>

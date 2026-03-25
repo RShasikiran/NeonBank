@@ -1,0 +1,189 @@
+@{
+    ViewData["Title"] = "EMI Calculator";
+    var rates = ViewBag.InterestRates as List<NeonBank.Models.InterestRate>;
+}
+
+<div class="container mt-3">
+    <div class="mb-4 border-bottom pb-3">
+        <h3 class="fw-bold mb-0" style="color:#002d72;"><i class="bi bi-calculator me-2"></i>EMI Calculator</h3>
+        <small class="text-muted">Calculate your Equated Monthly Installment before applying for a loan</small>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-5">
+            <div class="card border-0 shadow-sm" style="border-radius:10px; overflow:hidden;">
+                <div class="card-header bg-white border-bottom fw-bold" style="color:#002d72;">
+                    <i class="bi bi-sliders me-2"></i>Loan Parameters
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="fw-bold small">Loan Amount ($)</label>
+                        <input type="number" id="loanAmount" class="form-control" value="10000" min="1" oninput="calculateEMI()" />
+                        <input type="range" id="loanSlider" class="form-range mt-1" min="1000" max="1000000" step="1000" value="10000"
+                               oninput="document.getElementById('loanAmount').value=this.value; calculateEMI()" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="fw-bold small">Loan Type</label>
+                        <select id="loanType" class="form-select" onchange="setRate()">
+                            @if (rates != null)
+                            {
+                                @foreach (var r in rates.Where(r => r.AccountType.Contains("Loan")))
+                                {
+                                    <option value="@r.Rate">@r.AccountType (@r.Rate%)</option>
+                                }
+                            }
+                            <option value="10.50">Personal Loan (10.50%)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="fw-bold small">Annual Interest Rate (%)</label>
+                        <input type="number" id="interestRate" class="form-control" value="10.50" step="0.01" min="0.01" max="50" oninput="calculateEMI()" />
+                        <input type="range" id="rateSlider" class="form-range mt-1" min="1" max="30" step="0.25" value="10.50"
+                               oninput="document.getElementById('interestRate').value=this.value; calculateEMI()" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="fw-bold small">Tenure (months)</label>
+                        <input type="number" id="tenureMonths" class="form-control" value="12" min="1" max="360" oninput="calculateEMI()" />
+                        <input type="range" id="tenureSlider" class="form-range mt-1" min="1" max="360" step="1" value="12"
+                               oninput="document.getElementById('tenureMonths').value=this.value; calculateEMI()" />
+                    </div>
+                    <a asp-controller="Banking" asp-action="RequestLoan" class="btn btn-bank w-100 mt-2">
+                        <i class="bi bi-file-earmark-text me-1"></i>Apply for This Loan
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-7">
+            <div class="card border-0 shadow-sm mb-4" style="border-radius:10px; overflow:hidden;">
+                <div class="card-header bg-white border-bottom fw-bold" style="color:#002d72;">
+                    <i class="bi bi-bar-chart me-2"></i>EMI Breakdown
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 mb-4">
+                        <div class="col-4 text-center">
+                            <div class="border rounded p-3">
+                                <div class="text-muted small fw-bold text-uppercase" style="font-size:.7rem; letter-spacing:.5px;">Monthly EMI</div>
+                                <div class="fw-bold mt-1" style="font-size:1.6rem; color:#002d72;" id="emiResult">$0</div>
+                            </div>
+                        </div>
+                        <div class="col-4 text-center">
+                            <div class="border rounded p-3">
+                                <div class="text-muted small fw-bold text-uppercase" style="font-size:.7rem; letter-spacing:.5px;">Total Interest</div>
+                                <div class="fw-bold mt-1" style="font-size:1.6rem; color:#dc3545;" id="totalInterest">$0</div>
+                            </div>
+                        </div>
+                        <div class="col-4 text-center">
+                            <div class="border rounded p-3">
+                                <div class="text-muted small fw-bold text-uppercase" style="font-size:.7rem; letter-spacing:.5px;">Total Payable</div>
+                                <div class="fw-bold mt-1" style="font-size:1.6rem; color:#198754;" id="totalPayable">$0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <canvas id="emiChart" height="180"></canvas>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm" style="border-radius:10px; overflow:hidden;">
+                <div class="card-header bg-white border-bottom fw-bold" style="color:#002d72;">
+                    <i class="bi bi-table me-2"></i>Repayment Schedule Preview
+                </div>
+                <div class="card-body p-0" style="max-height:280px; overflow-y:auto;">
+                    <table class="table table-sm table-hover mb-0 align-middle">
+                        <thead class="sticky-top" style="background:#f8f9fa;">
+                            <tr>
+                                <th class="ps-3">Month</th>
+                                <th>EMI</th>
+                                <th>Principal</th>
+                                <th>Interest</th>
+                                <th>Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scheduleBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    let emiChart;
+
+    function setRate() {
+        const sel = document.getElementById('loanType');
+        document.getElementById('interestRate').value = sel.value;
+        document.getElementById('rateSlider').value = sel.value;
+        calculateEMI();
+    }
+
+    function calculateEMI() {
+        const P = parseFloat(document.getElementById('loanAmount').value) || 0;
+        const annualRate = parseFloat(document.getElementById('interestRate').value) || 0;
+        const n = parseInt(document.getElementById('tenureMonths').value) || 1;
+        const r = annualRate / 100 / 12;
+
+        let emi;
+        if (r === 0) { emi = P / n; }
+        else { emi = P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1); }
+
+        const totalPayable = emi * n;
+        const totalInterest = totalPayable - P;
+
+        document.getElementById('emiResult').textContent = '$' + emi.toFixed(2);
+        document.getElementById('totalInterest').textContent = '$' + totalInterest.toFixed(2);
+        document.getElementById('totalPayable').textContent = '$' + totalPayable.toFixed(2);
+
+        // Sync sliders
+        document.getElementById('loanSlider').value = Math.min(P, 1000000);
+        document.getElementById('rateSlider').value = Math.min(annualRate, 30);
+        document.getElementById('tenureSlider').value = Math.min(n, 360);
+
+        updateChart(P, totalInterest);
+        updateSchedule(P, r, emi, n);
+    }
+
+    function updateChart(principal, interest) {
+        const ctx = document.getElementById('emiChart').getContext('2d');
+        if (emiChart) emiChart.destroy();
+        emiChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Principal', 'Total Interest'],
+                datasets: [{
+                    data: [principal.toFixed(2), interest.toFixed(2)],
+                    backgroundColor: ['#002d72', '#b2945e'],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    }
+
+    function updateSchedule(P, r, emi, n) {
+        let balance = P;
+        let html = '';
+        for (let i = 1; i <= Math.min(n, 24); i++) {
+            const interest = balance * r;
+            const principal = emi - interest;
+            balance = Math.max(0, balance - principal);
+            html += `<tr>
+                <td class="ps-3 text-muted small">${i}</td>
+                <td class="fw-bold">$${emi.toFixed(2)}</td>
+                <td class="text-success small">$${principal.toFixed(2)}</td>
+                <td class="text-danger small">$${interest.toFixed(2)}</td>
+                <td class="text-muted small">$${balance.toFixed(2)}</td>
+            </tr>`;
+        }
+        if (n > 24) html += `<tr><td colspan="5" class="text-center text-muted small py-2">... and ${n - 24} more installments</td></tr>`;
+        document.getElementById('scheduleBody').innerHTML = html;
+    }
+
+    calculateEMI();
+</script>
+}

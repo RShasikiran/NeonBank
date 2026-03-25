@@ -1,109 +1,353 @@
 @model NeonBank.Models.Account?
 @{
     ViewData["Title"] = "Dashboard";
+    bool kycOk      = Model?.KycStatus == "Approved";
+    bool frozen     = Model?.IsFrozen == true;
+    var  recentTx   = ViewBag.RecentTransactions as List<NeonBank.Models.Transaction> ?? new List<NeonBank.Models.Transaction>();
+    var  benes      = ViewBag.Beneficiaries as List<NeonBank.Models.Beneficiary> ?? new List<NeonBank.Models.Beneficiary>();
+    int  activeFDs  = ViewBag.ActiveFDs  ?? 0;
+    int  activeRDs  = ViewBag.ActiveRDs  ?? 0;
+    int  activeLoans = ViewBag.ActiveLoans ?? 0;
+    int  openTickets = ViewBag.OpenTickets ?? 0;
+    int  pendingEMIs = ViewBag.PendingEMIs ?? 0;
 }
 
 <div class="row">
+
     @* LEFT SIDEBAR *@
     <div class="col-md-3 mb-4">
         <div class="list-group shadow-sm rounded">
-            <a asp-controller="Home" asp-action="Index" class="list-group-item list-group-item-action active" style="background: #002d72; border-color: #002d72; color: white;">
+            <a asp-controller="Home" asp-action="Index"
+               class="list-group-item list-group-item-action active"
+               style="background:#002d72;border-color:#002d72;color:white;">
                 <i class="bi bi-speedometer2 me-2"></i>Dashboard
             </a>
-            <a asp-controller="Banking" asp-action="Dashboard" class="list-group-item list-group-item-action">
-                <i class="bi bi-arrow-left-right me-2"></i>Fund Transfer
+            <a asp-controller="Banking" asp-action="Dashboard"
+               class="list-group-item list-group-item-action">
+                <i class="bi bi-send me-2"></i>Fund Transfer
             </a>
-            <a asp-controller="Banking" asp-action="RequestLoan" class="list-group-item list-group-item-action">
+            <a asp-controller="Banking" asp-action="FixedDeposits"
+               class="list-group-item list-group-item-action">
+                <i class="bi bi-piggy-bank me-2"></i>FD &amp; RD
+            </a>
+            <a asp-controller="Banking" asp-action="Beneficiaries"
+               class="list-group-item list-group-item-action">
+                <i class="bi bi-people me-2"></i>Beneficiaries
+            </a>
+            <a asp-controller="Banking" asp-action="RequestLoan"
+               class="list-group-item list-group-item-action">
                 <i class="bi bi-bank me-2"></i>Loan Application
             </a>
-            <a asp-controller="Banking" asp-action="TransactionHistory" class="list-group-item list-group-item-action">
-                <i class="bi bi-list-check me-2"></i>Transaction History
+            <a asp-controller="Banking" asp-action="EmiCalculator"
+               class="list-group-item list-group-item-action">
+                <i class="bi bi-calculator me-2"></i>EMI Calculator
             </a>
-            <a asp-controller="Banking" asp-action="Profile" class="list-group-item list-group-item-action">
+            <a asp-controller="Banking" asp-action="SpendingAnalytics"
+               class="list-group-item list-group-item-action">
+                <i class="bi bi-bar-chart-line me-2"></i>Analytics
+            </a>
+            <a asp-controller="Banking" asp-action="ChequeServices"
+               class="list-group-item list-group-item-action">
+                <i class="bi bi-file-earmark-text me-2"></i>Cheque Services
+            </a>
+            <a asp-controller="Banking" asp-action="TransactionHistory"
+               class="list-group-item list-group-item-action">
+                <i class="bi bi-list-check me-2"></i>Statement
+            </a>
+            <a asp-controller="Banking" asp-action="SupportTickets"
+               class="list-group-item list-group-item-action">
+                <i class="bi bi-headset me-2"></i>Support Tickets
+                @if (openTickets > 0)
+                {
+                    <span class="badge bg-primary float-end">@openTickets</span>
+                }
+            </a>
+            <a asp-controller="Banking" asp-action="Faq"
+               class="list-group-item list-group-item-action">
+                <i class="bi bi-question-circle me-2"></i>Help &amp; FAQ
+            </a>
+            <a asp-controller="Banking" asp-action="Profile"
+               class="list-group-item list-group-item-action">
                 <i class="bi bi-person me-2"></i>My Profile
             </a>
-            <a asp-controller="Banking" asp-action="ContactSupport" class="list-group-item list-group-item-action">
-                <i class="bi bi-headset me-2"></i>Support
-            </a>
-            <a asp-controller="Account" asp-action="Logout" class="list-group-item list-group-item-action text-danger">
+            <a asp-controller="Account" asp-action="Logout"
+               class="list-group-item list-group-item-action text-danger">
                 <i class="bi bi-box-arrow-right me-2"></i>Logout
             </a>
         </div>
+
+        @if (recentTx.Any())
+        {
+            <div class="card shadow-sm border-0 mt-3" style="border-radius:10px;overflow:hidden;">
+                <div class="card-header py-2" style="background:#002d72;color:white;">
+                    <small class="fw-bold"><i class="bi bi-clock-history me-1"></i>Recent Activity</small>
+                </div>
+                <div class="list-group list-group-flush">
+                    @foreach (var tx in recentTx)
+                    {
+                        <div class="list-group-item px-3 py-2 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="small fw-semibold">@tx.Type</div>
+                                <div class="small text-muted">@tx.TransactionDate.ToString("MMM dd")</div>
+                            </div>
+                            <span class="small fw-bold @(tx.Amount >= 0 ? "text-success" : "text-danger")">
+                                @(tx.Amount >= 0 ? "+" : "")$@Math.Abs(tx.Amount).ToString("N2")
+                            </span>
+                        </div>
+                    }
+                </div>
+                <div class="card-footer py-2 text-center bg-light">
+                    <a asp-controller="Banking" asp-action="TransactionHistory"
+                       class="small text-primary text-decoration-none">
+                        View all transactions →
+                    </a>
+                </div>
+            </div>
+        }
     </div>
 
     @* MAIN CONTENT *@
     <div class="col-md-9">
+
         @if (ViewBag.Error != null)
         {
-            <div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-2"></i>@ViewBag.Error</div>
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle me-2"></i>@ViewBag.Error
+            </div>
+        }
+
+        @if (Model != null && !kycOk)
+        {
+            <div class="alert alert-warning d-flex align-items-center gap-3 mb-4 shadow-sm">
+                <i class="bi bi-shield-exclamation fs-3 flex-shrink-0"></i>
+                <div>
+                    <strong>KYC Verification Required</strong> — Your identity hasn't been verified yet.
+                    Banking features are restricted until a manager approves your KYC.
+                    <div class="mt-2">
+                        <a asp-controller="Banking" asp-action="Profile" class="btn btn-warning btn-sm">
+                            <i class="bi bi-person-badge me-1"></i>Submit KYC Now
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (frozen)
+        {
+            <div class="alert alert-danger d-flex align-items-center gap-3 mb-4">
+                <i class="bi bi-lock-fill fs-3 flex-shrink-0"></i>
+                <div>
+                    <strong>Account Frozen</strong> — Your account has been temporarily frozen.
+                    Please contact support immediately.
+                    <div class="mt-2">
+                        <a asp-controller="Banking" asp-action="ContactSupport" class="btn btn-danger btn-sm">
+                            <i class="bi bi-headset me-1"></i>Contact Support
+                        </a>
+                    </div>
+                </div>
+            </div>
         }
 
         @if (Model != null)
         {
-            <div class="card shadow-sm p-4 mb-4" style="border-left: 5px solid #b2945e; border-radius: 12px;">
-                <h6 class="text-muted text-uppercase fw-bold mb-1">Total Available Balance</h6>
-                <h1 class="display-4 fw-bold mb-3" style="color: #002d72;">$@Model.Balance.ToString("N2")</h1>
-                <div class="d-flex justify-content-between align-items-end">
+            @* BALANCE CARD *@
+            <div class="card shadow-sm p-4 mb-4" style="border-left:5px solid #b2945e;border-radius:12px;">
+                <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <p class="mb-0">Account Holder: <strong>@User.Identity!.Name</strong></p>
-                        <p class="text-secondary mb-0 small">Account No: <code>@Model.AccountNumber</code></p>
+                        <h6 class="text-muted text-uppercase fw-bold mb-1">Total Available Balance</h6>
+                        <h1 class="display-5 fw-bold mb-1" style="color:#002d72;">$@Model.Balance.ToString("N2")</h1>
+                        <p class="text-secondary mb-0 small">
+                            Account Holder: <strong>@User.Identity!.Name</strong>
+                            &nbsp;&mdash;&nbsp;
+                            Account No: <code>@Model.AccountNumber</code>
+                        </p>
                     </div>
-                    <span class="badge bg-success fs-6"><i class="bi bi-shield-check me-1"></i>Verified Client</span>
+                    <div class="text-end">
+                        <i class="bi bi-wallet2" style="font-size:3rem;color:#b2945e;opacity:.4;"></i>
+                        <div class="mt-1">
+                            @if (kycOk)
+                            {
+                                <span class="badge bg-success fs-6">
+                                    <i class="bi bi-shield-check me-1"></i>Verified Client
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">
+                                    <i class="bi bi-shield-exclamation me-1"></i>KYC Pending
+                                </span>
+                            }
+                        </div>
+                    </div>
                 </div>
             </div>
 
+            @* SUMMARY TILES *@
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-md-3">
+                    <a asp-controller="Banking" asp-action="FixedDeposits" class="text-decoration-none">
+                        <div class="card border-0 shadow-sm text-center p-3 h-100">
+                            <i class="bi bi-piggy-bank fs-2 text-success mb-1"></i>
+                            <div class="fw-bold fs-5" style="color:#002d72;">@(activeFDs + activeRDs)</div>
+                            <div class="small text-muted">Active Deposits</div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-6 col-md-3">
+                    <a asp-controller="Banking" asp-action="RequestLoan" class="text-decoration-none">
+                        <div class="card border-0 shadow-sm text-center p-3 h-100">
+                            <i class="bi bi-bank fs-2 text-primary mb-1"></i>
+                            <div class="fw-bold fs-5" style="color:#002d72;">@activeLoans</div>
+                            <div class="small text-muted">Active Loans</div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-6 col-md-3">
+                    <a asp-controller="Banking" asp-action="SupportTickets" class="text-decoration-none">
+                        <div class="card border-0 shadow-sm text-center p-3 h-100 @(openTickets > 0 ? "border-primary border-2" : "")">
+                            <i class="bi bi-headset fs-2 @(openTickets > 0 ? "text-primary" : "text-secondary") mb-1"></i>
+                            <div class="fw-bold fs-5" style="color:#002d72;">@openTickets</div>
+                            <div class="small text-muted">Open Tickets</div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-6 col-md-3">
+                    <a asp-controller="Banking" asp-action="RequestLoan" class="text-decoration-none">
+                        <div class="card border-0 shadow-sm text-center p-3 h-100 @(pendingEMIs > 0 ? "border-warning border-2" : "")">
+                            <i class="bi bi-calendar2-check fs-2 @(pendingEMIs > 0 ? "text-warning" : "text-secondary") mb-1"></i>
+                            <div class="fw-bold fs-5" style="color:#002d72;">@pendingEMIs</div>
+                            <div class="small text-muted">EMIs Due Soon</div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            @* QUICK TRANSFER *@
+            @if (kycOk && !frozen)
+            {
+                <div class="card shadow-sm p-4 mb-4" style="border-radius:12px;">
+                    <h5 class="fw-bold mb-3" style="color:#002d72;">
+                        <i class="bi bi-send me-2"></i>Quick Transfer
+                    </h5>
+                    <form asp-controller="Banking" asp-action="Transfer" method="post" class="row g-3">
+                        @Html.AntiForgeryToken()
+                        <div class="col-md-5">
+                            <label class="form-label fw-bold small">Recipient Account Number</label>
+                            @if (benes.Any())
+                            {
+                                <div class="input-group">
+                                    <input name="receiverAccNo" id="accInput" class="form-control"
+                                           placeholder="e.g. NB-1234567" required />
+                                    <button class="btn btn-outline-secondary dropdown-toggle"
+                                            type="button" data-bs-toggle="dropdown">
+                                        <i class="bi bi-people"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li><h6 class="dropdown-header">Saved Beneficiaries</h6></li>
+                                        @foreach (var b in benes)
+                                        {
+                                            <li>
+                                                <a class="dropdown-item" href="#"
+                                                   onclick="document.getElementById('accInput').value='@b.AccountNumber';return false;">
+                                                    <strong>@b.NickName</strong>
+                                                    <small class="text-muted ms-2">@b.AccountNumber</small>
+                                                </a>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                            else
+                            {
+                                <input name="receiverAccNo" class="form-control"
+                                       placeholder="e.g. NB-1234567" required />
+                            }
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold small">Amount (USD)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input name="amount" type="number" step="0.01" min="0.01"
+                                       class="form-control" placeholder="0.00" required />
+                            </div>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-bank w-100">
+                                <i class="bi bi-send me-1"></i>Send Money
+                            </button>
+                        </div>
+                    </form>
+                    @if (!benes.Any())
+                    {
+                        <div class="mt-2">
+                            <a asp-controller="Banking" asp-action="Beneficiaries"
+                               class="small text-muted text-decoration-none">
+                                <i class="bi bi-plus-circle me-1"></i>Add beneficiaries for faster transfers
+                            </a>
+                        </div>
+                    }
+                </div>
+            }
+
+            @* SERVICE TILES *@
             <div class="row g-3 mb-4">
                 <div class="col-md-6">
                     <div class="card p-3 shadow-sm border-0 h-100">
-                        <h5 class="fw-bold" style="color: #002d72;"><i class="bi bi-arrow-left-right me-2"></i>Recent Activity</h5>
-                        <p class="small text-muted">View your latest incoming and outgoing transactions.</p>
+                        <h5 class="fw-bold" style="color:#002d72;">
+                            <i class="bi bi-piggy-bank me-2"></i>Fixed &amp; Recurring Deposits
+                        </h5>
+                        <p class="small text-muted">Grow your savings with guaranteed returns up to 6.75% p.a.</p>
                         <div class="mt-auto">
-                            <a asp-controller="Banking" asp-action="TransactionHistory" class="btn btn-outline-primary btn-sm">
-                                <i class="bi bi-list-ul me-1"></i>View Full Statement
+                            <a asp-controller="Banking" asp-action="FixedDeposits" class="btn btn-outline-success btn-sm">
+                                Open FD / RD
                             </a>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-6">
                     <div class="card p-3 shadow-sm border-0 h-100">
-                        <h5 class="fw-bold" style="color: #002d72;"><i class="bi bi-headset me-2"></i>Institutional Support</h5>
-                        <p class="small text-muted">Need help? Reach our 24/7 corporate support desk.</p>
-                        <div class="mt-auto">
-                            <a asp-controller="Banking" asp-action="ContactSupport" class="btn btn-outline-primary btn-sm">
-                                <i class="bi bi-envelope me-1"></i>Contact Support
-                            </a>
+                        <h5 class="fw-bold" style="color:#002d72;">
+                            <i class="bi bi-calculator me-2"></i>EMI Calculator &amp; Loans
+                        </h5>
+                        <p class="small text-muted">Calculate payments, track repayments, and apply for credit.</p>
+                        <div class="mt-auto d-flex gap-2">
+                            <a asp-controller="Banking" asp-action="EmiCalculator" class="btn btn-outline-primary btn-sm">EMI Calc</a>
+                            <a asp-controller="Banking" asp-action="RequestLoan" class="btn btn-outline-secondary btn-sm">Apply Loan</a>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-6">
                     <div class="card p-3 shadow-sm border-0 h-100">
-                        <h5 class="fw-bold" style="color: #002d72;"><i class="bi bi-send me-2"></i>Send Money</h5>
-                        <p class="small text-muted">Transfer funds instantly to any NeonBank account.</p>
+                        <h5 class="fw-bold" style="color:#002d72;">
+                            <i class="bi bi-bar-chart-line me-2"></i>Spending Analytics
+                        </h5>
+                        <p class="small text-muted">Track spending, view credit score, and your 30-day summary.</p>
                         <div class="mt-auto">
-                            <a asp-controller="Banking" asp-action="Dashboard" class="btn btn-outline-primary btn-sm">
-                                <i class="bi bi-arrow-right me-1"></i>Transfer Funds
-                            </a>
+                            <a asp-controller="Banking" asp-action="SpendingAnalytics" class="btn btn-outline-primary btn-sm">View Analytics</a>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-6">
                     <div class="card p-3 shadow-sm border-0 h-100">
-                        <h5 class="fw-bold" style="color: #002d72;"><i class="bi bi-bank me-2"></i>Apply for Loan</h5>
-                        <p class="small text-muted">Request institutional credit with flexible terms.</p>
-                        <div class="mt-auto">
-                            <a asp-controller="Banking" asp-action="RequestLoan" class="btn btn-outline-primary btn-sm">
-                                <i class="bi bi-file-text me-1"></i>Apply Now
-                            </a>
+                        <h5 class="fw-bold" style="color:#002d72;">
+                            <i class="bi bi-headset me-2"></i>Support &amp; Help
+                        </h5>
+                        <p class="small text-muted">Raise a support ticket, request a callback, or browse FAQs.</p>
+                        <div class="mt-auto d-flex gap-2">
+                            <a asp-controller="Banking" asp-action="SupportTickets" class="btn btn-outline-primary btn-sm">My Tickets</a>
+                            <a asp-controller="Banking" asp-action="Faq" class="btn btn-outline-secondary btn-sm">FAQ</a>
                         </div>
                     </div>
                 </div>
             </div>
         }
 
-        @* CORPORATE BULLETINS *@
+        @* ANNOUNCEMENTS *@
         <div class="mt-2">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h4 class="fw-bold mb-0" style="color: #002d72;"><i class="bi bi-megaphone me-2"></i>Corporate Bulletins</h4>
+                <h4 class="fw-bold mb-0" style="color:#002d72;">
+                    <i class="bi bi-megaphone me-2"></i>Corporate Bulletins
+                </h4>
                 <span class="text-muted small">Updated: @DateTime.Now.ToString("MMM dd, yyyy")</span>
             </div>
 
@@ -113,14 +357,18 @@
                     @foreach (var news in (List<NeonBank.Models.Announcement>)ViewBag.News)
                     {
                         <div class="col-md-4">
-                            <div class="card shadow-sm border-0 h-100" style="border-radius: 10px; overflow: hidden;">
+                            <div class="card shadow-sm border-0 h-100" style="border-radius:10px;overflow:hidden;">
                                 <div class="card-body">
-                                    <span class="badge @(news.Priority == "Urgent" ? "bg-danger" : "bg-primary") mb-2">@news.Priority</span>
+                                    <span class="badge @(news.Priority == "Urgent" ? "bg-danger" : news.Priority == "High" ? "bg-warning text-dark" : "bg-primary") mb-2">
+                                        @news.Priority
+                                    </span>
                                     <h6 class="card-title fw-bold">@news.Title</h6>
                                     <p class="card-text small text-muted">@news.Content</p>
                                 </div>
                                 <div class="card-footer bg-light py-2">
-                                    <small class="text-muted"><i class="bi bi-calendar3 me-1"></i>@news.PostedDate.ToString("MMM dd, yyyy")</small>
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar3 me-1"></i>@news.PostedDate.ToString("MMM dd, yyyy")
+                                    </small>
                                 </div>
                             </div>
                         </div>
@@ -134,5 +382,6 @@
                 </div>
             }
         </div>
+
     </div>
 </div>

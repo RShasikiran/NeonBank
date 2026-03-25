@@ -1,137 +1,269 @@
-@model IEnumerable<NeonBank.Models.User>
 @{
     ViewData["Title"] = "Admin Control Panel";
+    Layout = "_AdminLayout";
 }
 
-<div class="container mt-2">
-    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+<div class="adm-page-header">
+    <div>
+        <div class="adm-page-title"><i class="bi bi-shield-lock-fill me-2"></i>System Administration Panel</div>
+        <div class="adm-page-sub">Infrastructure, security, and global configuration — Restricted Access</div>
+    </div>
+    <span class="badge bg-danger py-2 px-3" style="font-size:.78rem; letter-spacing:1px;">ADMIN SESSION</span>
+</div>
+
+<div class="adm-stats-row">
+    <div class="adm-stat">
+        <div class="adm-stat-icon blue"><i class="bi bi-people-fill"></i></div>
         <div>
-            <h2 class="fw-bold mb-0" style="color: #002d72;">
-                <i class="bi bi-shield-lock me-2"></i>Administrative Control Panel
-            </h2>
-            <small class="text-muted">Full oversight of all client accounts</small>
-        </div>
-        <span class="badge bg-danger fs-6"><i class="bi bi-lock me-1"></i>ADMIN SESSION</span>
-    </div>
-
-    <%-- STAT CARDS --%>
-    <div class="row g-4 mb-5">
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 p-4" style="border-left: 5px solid #b2945e !important; border-radius: 12px;">
-                <h6 class="text-muted fw-bold text-uppercase small">Total Institutional Deposits</h6>
-                <h2 class="fw-bold mb-0" style="color: #002d72;">$@ViewBag.TotalDeposits.ToString("N2")</h2>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 p-4" style="border-left: 5px solid #002d72 !important; border-radius: 12px;">
-                <h6 class="text-muted fw-bold text-uppercase small">Active Client Accounts</h6>
-                <h2 class="fw-bold mb-0" style="color: #002d72;">@ViewBag.TotalClients</h2>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 p-4" style="border-left: 5px solid #28a745 !important; border-radius: 12px;">
-                <h6 class="text-muted fw-bold text-uppercase small">Support Messages</h6>
-                <h2 class="fw-bold mb-0" style="color: #002d72;">
-                    <a asp-controller="Banking" asp-action="SupportInbox" class="text-decoration-none" style="color: #002d72;">View Inbox →</a>
-                </h2>
-            </div>
+            <div class="adm-stat-label">Total Users</div>
+            <div class="adm-stat-value">@ViewBag.TotalUsers</div>
         </div>
     </div>
-
-    <%-- CLIENT REGISTRY TABLE --%>
-    <div class="card shadow-sm border-0 mb-5" style="border-radius: 12px; overflow: hidden;">
-        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 fw-bold" style="color: #002d72;">
-                <i class="bi bi-people me-2"></i>Global Client Registry
-            </h5>
-        </div>
-        <div class="card-body p-0">
-            @if (!Model.Any())
-            {
-                <div class="text-center py-5 text-muted">
-                    <i class="bi bi-people" style="font-size: 2rem;"></i>
-                    <p class="mt-2">No client accounts registered yet.</p>
-                </div>
-            }
-            else
-            {
-                <table class="table table-hover mb-0 align-middle">
-                    <thead class="table-light">
-                        <tr>
-                            <th class="ps-4">Legal Name</th>
-                            <th>Email</th>
-                            <th>Account Number</th>
-                            <th class="text-end">Balance</th>
-                            <th class="text-center">Approve Loan</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var client in Model)
-                        {
-                            <tr>
-                                <td class="ps-4 fw-bold">@client.FullName</td>
-                                <td class="text-muted small">@client.Email</td>
-                                <td><code>@(client.Account?.AccountNumber ?? "No Account")</code></td>
-                                <td class="text-end fw-bold" style="color: #002d72;">
-                                    $@(client.Account?.Balance.ToString("N2") ?? "0.00")
-                                </td>
-                                <td class="text-center">
-                                    @if (client.Account != null)
-                                    {
-                                        <form asp-action="ApproveLoan" asp-controller="Banking" method="post"
-                                              class="d-flex justify-content-center gap-2">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="accountId" value="@client.Account.AccountId" />
-                                            <input name="approvedAmount" type="number" step="0.01" min="0.01"
-                                                   class="form-control form-control-sm" placeholder="Amount"
-                                                   style="width: 100px;" required />
-                                            <button type="submit" class="btn btn-sm btn-success">
-                                                <i class="bi bi-check-lg"></i> Approve
-                                            </button>
-                                        </form>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary">No Account</span>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            }
+    <div class="adm-stat">
+        <div class="adm-stat-icon gold"><i class="bi bi-person-badge-fill"></i></div>
+        <div>
+            <div class="adm-stat-label">Managers</div>
+            <div class="adm-stat-value">@ViewBag.TotalManagers</div>
         </div>
     </div>
-
-    <%-- POST ANNOUNCEMENT --%>
-    <div class="card shadow-sm border-0" style="border-radius: 12px; overflow: hidden;">
-        <div class="card-header text-white py-3" style="background: #002d72;">
-            <h5 class="mb-0"><i class="bi bi-megaphone me-2"></i>Broadcast Announcement</h5>
+    <div class="adm-stat">
+        <div class="adm-stat-icon green"><i class="bi bi-person-check-fill"></i></div>
+        <div>
+            <div class="adm-stat-label">Customers</div>
+            <div class="adm-stat-value">@ViewBag.TotalCustomers</div>
         </div>
-        <div class="card-body p-4">
-            <form asp-action="PostNews" asp-controller="Banking" method="post" class="row g-3">
-                @Html.AntiForgeryToken()
-                <div class="col-md-4">
-                    <label class="fw-bold small">Headline</label>
-                    <input name="title" class="form-control" placeholder="e.g. System Maintenance" required />
-                </div>
-                <div class="col-md-3">
-                    <label class="fw-bold small">Priority</label>
-                    <select name="priority" class="form-select">
-                        <option value="Normal">Normal</option>
-                        <option value="Urgent">Urgent</option>
-                    </select>
-                </div>
-                <div class="col-md-5">
-                    <label class="fw-bold small">Content</label>
-                    <input name="content" class="form-control" placeholder="Announcement details..." required />
-                </div>
-                <div class="col-12">
-                    <button type="submit" class="btn btn-bank">
-                        <i class="bi bi-broadcast me-2"></i>Broadcast to All Clients
+    </div>
+    <div class="adm-stat">
+        <div class="adm-stat-icon red"><i class="bi bi-snow"></i></div>
+        <div>
+            <div class="adm-stat-label">Frozen Accounts</div>
+            <div class="adm-stat-value">@ViewBag.FrozenAccounts</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="adm-card">
+            <div class="adm-card-header">
+                <span><i class="bi bi-person-plus-fill me-2"></i>Employee Account Management</span>
+            </div>
+            <div class="adm-card-body">
+                <p class="text-muted small mb-3">Create Manager or Admin staff accounts. All staff activity is audit-logged.</p>
+                <form asp-action="CreateEmployee" asp-controller="Banking" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-6">
+                            <label class="adm-form-label">Full Name</label>
+                            <input name="fullName" class="adm-input form-control" placeholder="Staff full name" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="adm-form-label">Email</label>
+                            <input name="email" type="email" class="adm-input form-control" placeholder="staff@neonbank.com" required />
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="adm-form-label">Password</label>
+                            <input name="password" type="password" class="adm-input form-control" placeholder="Temporary password" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="adm-form-label">Role</label>
+                            <select name="role" class="adm-input form-select">
+                                <option value="Manager">Manager</option>
+                                <option value="Admin">Admin</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-adm-primary">
+                        <i class="bi bi-person-plus me-1"></i>Create Account
                     </button>
-                </div>
-            </form>
+                </form>
+            </div>
         </div>
+
+        <div class="adm-card">
+            <div class="adm-card-header">
+                <span><i class="bi bi-people-fill me-2"></i>Staff Directory & Role Management</span>
+                <span class="badge bg-secondary">@(((List<NeonBank.Models.User>)ViewBag.StaffUsers).Count) accounts</span>
+            </div>
+            <div class="adm-card-body p-0">
+                @{
+                    var staff = ViewBag.StaffUsers as List<NeonBank.Models.User>;
+                }
+                @if (staff == null || !staff.Any())
+                {
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-person-x" style="font-size:2rem;"></i>
+                        <p class="mt-2 mb-0">No staff accounts yet.</p>
+                    </div>
+                }
+                else
+                {
+                    <table class="adm-table">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Change Role</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var u in staff)
+                            {
+                                <tr>
+                                    <td class="ps-4 fw-bold">@u.FullName</td>
+                                    <td class="text-muted small">@u.Email</td>
+                                    <td>
+                                        <span class="badge @(u.Role == "Admin" ? "bg-danger" : "bg-primary")">@u.Role</span>
+                                    </td>
+                                    <td>
+                                        <form asp-action="ToggleEmployeeRole" asp-controller="Banking" method="post" class="d-flex gap-1">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="userId" value="@u.UserId" />
+                                            <select name="newRole" class="form-select form-select-sm" style="width:110px;">
+                                                @if (u.Role == "Manager")
+                                                {
+                                                    <option value="Manager" selected>Manager</option>
+                                                    <option value="Admin">Admin</option>
+                                                }
+                                                else
+                                                {
+                                                    <option value="Manager">Manager</option>
+                                                    <option value="Admin" selected>Admin</option>
+                                                }
+                                                <option value="Deactivated">Deactivated</option>
+                                            </select>
+                                            <button type="submit" class="btn-adm-outline btn btn-sm">Apply</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="adm-card">
+            <div class="adm-card-header">
+                <span><i class="bi bi-percent me-2"></i>Global Interest Rate Configuration</span>
+            </div>
+            <div class="adm-card-body">
+                <p class="text-muted small mb-3">Set global interest rates applied system-wide. Changes are audit-logged.</p>
+                @{
+                    var rates = ViewBag.InterestRates as List<NeonBank.Models.InterestRate>;
+                }
+                @if (rates != null)
+                {
+                    @foreach (var rate in rates)
+                    {
+                        <div class="border rounded p-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="fw-bold">@rate.AccountType</span>
+                                <span class="badge bg-success fs-6">@rate.Rate%</span>
+                            </div>
+                            <form asp-action="AdminUpdateInterestRate" asp-controller="Banking" method="post" class="d-flex gap-2 align-items-center">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="rateId" value="@rate.Id" />
+                                <input name="rate" type="number" step="0.01" min="0" max="100" value="@rate.Rate"
+                                       class="adm-input form-control form-control-sm" style="max-width:100px;" />
+                                <button type="submit" class="btn-adm-gold btn btn-sm">Update Rate</button>
+                            </form>
+                            <small class="text-muted">Last updated: @rate.LastUpdated.ToString("MMM dd, yyyy") by @rate.UpdatedBy</small>
+                        </div>
+                    }
+                }
+
+                <hr />
+                <p class="text-muted small mb-2">Apply monthly interest to all eligible customer savings accounts:</p>
+                <form asp-action="ApplyMonthlyInterest" asp-controller="Banking" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn-adm-primary btn"
+                            onclick="return confirm('Apply monthly interest to all active accounts?')">
+                        <i class="bi bi-calculator me-1"></i>Apply Monthly Interest Now
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="adm-card">
+            <div class="adm-card-header">
+                <span><i class="bi bi-megaphone-fill me-2"></i>Broadcast System Announcement</span>
+            </div>
+            <div class="adm-card-body">
+                <form asp-action="PostNews" asp-controller="Banking" method="post" class="row g-2">
+                    @Html.AntiForgeryToken()
+                    <div class="col-12">
+                        <label class="adm-form-label">Headline</label>
+                        <input name="title" class="adm-input form-control" placeholder="e.g. System Maintenance Notice" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="adm-form-label">Priority</label>
+                        <select name="priority" class="adm-input form-select">
+                            <option value="Normal">Normal</option>
+                            <option value="Urgent">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="adm-form-label">Message</label>
+                        <input name="content" class="adm-input form-control" placeholder="Announcement details..." required />
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn-adm-primary btn">
+                            <i class="bi bi-broadcast me-1"></i>Broadcast to All Clients
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="adm-card">
+    <div class="adm-card-header">
+        <span><i class="bi bi-journal-text me-2"></i>Recent System Audit Log</span>
+        <a asp-action="AuditLogs" asp-controller="Banking" class="btn-adm-outline btn btn-sm">View All Logs</a>
+    </div>
+    <div class="adm-card-body p-0">
+        @{
+            var logs = ViewBag.RecentAuditLogs as List<NeonBank.Models.AuditLog>;
+        }
+        @if (logs == null || !logs.Any())
+        {
+            <div class="text-center py-4 text-muted">
+                <i class="bi bi-journal" style="font-size:2rem;"></i>
+                <p class="mt-2 mb-0">No audit events recorded yet.</p>
+            </div>
+        }
+        else
+        {
+            <table class="adm-table">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Timestamp</th>
+                        <th>Actor</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in logs)
+                    {
+                        <tr>
+                            <td class="ps-4 text-muted small">@log.Timestamp.ToString("MMM dd, HH:mm")</td>
+                            <td class="fw-bold">@log.ActorName</td>
+                            <td><span class="badge bg-secondary">@log.ActorRole</span></td>
+                            <td class="fw-bold text-primary">@log.Action</td>
+                            <td class="text-muted small">@log.Details</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
     </div>
 </div>

@@ -1,0 +1,110 @@
+@model IEnumerable<NeonBank.Models.ChequeRequest>
+@{
+    ViewData["Title"] = "Cheque Services";
+}
+
+<div class="container mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+        <div>
+            <h3 class="fw-bold mb-0" style="color:#002d72;"><i class="bi bi-file-earmark-text me-2"></i>Cheque Services</h3>
+            <small class="text-muted">Request a new cheque book or stop a cheque</small>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100" style="border-radius:10px; overflow:hidden;">
+                <div class="card-header bg-white border-bottom">
+                    <h5 class="fw-bold mb-0" style="color:#002d72;"><i class="bi bi-book me-2"></i>Request New Cheque Book</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="SubmitChequeRequest" asp-controller="Banking" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="requestType" value="New Cheque Book" />
+                        <div class="mb-3">
+                            <label class="fw-bold small">Reason (optional)</label>
+                            <textarea name="reason" class="form-control" rows="3" placeholder="e.g. Lost previous cheque book, need fresh one..."></textarea>
+                        </div>
+                        <div class="alert alert-info border-0 mb-3">
+                            <i class="bi bi-info-circle me-2"></i>
+                            New cheque books are delivered to your registered address within 5–7 business days.
+                        </div>
+                        <button type="submit" class="btn btn-bank w-100"><i class="bi bi-send me-1"></i>Request Cheque Book</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm h-100" style="border-radius:10px; overflow:hidden;">
+                <div class="card-header bg-white border-bottom">
+                    <h5 class="fw-bold mb-0" style="color:#dc3545;"><i class="bi bi-x-circle me-2"></i>Stop a Cheque</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="SubmitChequeRequest" asp-controller="Banking" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="requestType" value="Stop Cheque" />
+                        <div class="mb-3">
+                            <label class="fw-bold small">Cheque Number <span class="text-danger">*</span></label>
+                            <input name="chequeNumber" class="form-control" placeholder="e.g. 000123" required />
+                        </div>
+                        <div class="mb-3">
+                            <label class="fw-bold small">Reason for Stopping</label>
+                            <textarea name="reason" class="form-control" rows="2" placeholder="e.g. Lost cheque, payment dispute..."></textarea>
+                        </div>
+                        <div class="alert alert-warning border-0 mb-3">
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            Stop cheque requests must be raised before the cheque is presented for payment.
+                        </div>
+                        <button type="submit" class="btn btn-danger w-100"><i class="bi bi-stop-circle me-1"></i>Stop This Cheque</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0" style="border-radius:10px; overflow:hidden;">
+        <div class="card-header bg-white border-bottom fw-bold" style="color:#002d72;">
+            <i class="bi bi-clock-history me-2"></i>My Cheque Requests
+            <span class="badge bg-secondary ms-2">@Model.Count()</span>
+        </div>
+        <div class="card-body p-0">
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-file-earmark-text" style="font-size:2.5rem;"></i>
+                    <p class="mt-2">No cheque requests yet.</p>
+                </div>
+            }
+            else
+            {
+                <table class="table table-hover align-middle mb-0">
+                    <thead style="background:#f8f9fa;">
+                        <tr>
+                            <th class="ps-4">Date</th>
+                            <th>Type</th>
+                            <th>Cheque Number</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var req in Model)
+                        {
+                            <tr>
+                                <td class="ps-4 text-muted small">@req.RequestDate.ToString("MMM dd, yyyy")</td>
+                                <td><span class="badge @(req.RequestType == "Stop Cheque" ? "bg-danger" : "bg-primary")">@req.RequestType</span></td>
+                                <td><code>@(req.ChequeNumber.HasValue ? req.ChequeNumber.Value.ToString() : "—")</code></td>
+                                <td class="text-muted small">@(req.Reason ?? "—")</td>
+                                <td>
+                                    <span class="badge @(req.Status == "Processed" ? "bg-success" : req.Status == "Rejected" ? "bg-danger" : "bg-warning text-dark")">
+                                        @req.Status
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+</div>

@@ -6,6 +6,8 @@ namespace NeonBank.Models
         public string AccountNumber { get; set; } = string.Empty;
         public decimal Balance { get; set; }
         public int UserId { get; set; }
+        public bool IsFrozen { get; set; } = false;
+        public string KycStatus { get; set; } = "Pending"; // Pending, Approved, Rejected
 
         // Navigation property
         public virtual User? User { get; set; }

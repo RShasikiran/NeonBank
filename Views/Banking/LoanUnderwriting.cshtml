@@ -1,0 +1,168 @@
+@model IEnumerable<NeonBank.Models.LoanApplication>
+@{
+    ViewData["Title"] = "Loan Underwriting";
+    Layout = "_ManagerLayout";
+}
+
+<div class="mgr-page-header">
+    <div>
+        <h2 class="mgr-page-title"><i class="bi bi-file-earmark-check-fill me-2"></i>Loan Underwriting Portal</h2>
+        <span class="mgr-page-sub">Review applications · Check credit · Disburse funds</span>
+    </div>
+    <a asp-action="ManagerDashboard" class="btn-mgr-teal btn text-white"><i class="bi bi-arrow-left me-1"></i>Back</a>
+</div>
+
+@{
+    var pending = Model.Where(l => l.Status == "Pending").ToList();
+    var reviewed = Model.Where(l => l.Status != "Pending").OrderByDescending(l => l.ReviewedDate).ToList();
+}
+
+@* ─── PENDING APPLICATIONS ─── *@
+<div class="mgr-card mb-4">
+    <div class="mgr-card-header">
+        <i class="bi bi-hourglass-split me-2 text-warning"></i>
+        Pending Applications
+        <span class="badge bg-warning text-dark ms-2">@pending.Count</span>
+    </div>
+    <div class="mgr-card-body p-0">
+        @if (!pending.Any())
+        {
+            <div class="text-center py-5">
+                <i class="bi bi-check-circle-fill text-success" style="font-size:2.5rem;"></i>
+                <p class="mt-3 text-muted">No pending loan applications. Great!</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var loan in pending)
+            {
+                <div class="loan-application-row">
+                    <div class="loan-header">
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="loan-avatar">@(loan.User?.FullName?[0].ToString().ToUpper() ?? "?")</div>
+                            <div>
+                                <div class="loan-applicant-name">@loan.User?.FullName</div>
+                                <div class="loan-meta">Acc: <code class="text-warning">@loan.Account?.AccountNumber</code> &nbsp;|&nbsp; Applied: @loan.AppliedDate.ToString("MMM dd, yyyy HH:mm")</div>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="loan-amount">$@loan.RequestedAmount.ToString("N2")</div>
+                            <div class="loan-meta">Requested Amount</div>
+                        </div>
+                    </div>
+                    <div class="loan-details-row">
+                        <div class="loan-detail-item">
+                            <span class="detail-label">PURPOSE</span>
+                            <span class="detail-value">@loan.Purpose</span>
+                        </div>
+                        <div class="loan-detail-item">
+                            <span class="detail-label">CURRENT BALANCE</span>
+                            <span class="detail-value text-success">$@loan.Account?.Balance.ToString("N2")</span>
+                        </div>
+                        <div class="loan-detail-item">
+                            <span class="detail-label">CREDIT SCORE</span>
+                            <span class="detail-value @(loan.CreditScore >= 700 ? "text-success" : loan.CreditScore >= 600 ? "text-warning" : "text-danger")">
+                                @loan.CreditScore / 850
+                                @if (loan.CreditScore >= 700) { <span class="badge bg-success ms-1">Good</span> }
+                                else if (loan.CreditScore >= 600) { <span class="badge bg-warning text-dark ms-1">Fair</span> }
+                                else { <span class="badge bg-danger ms-1">Poor</span> }
+                            </span>
+                        </div>
+                        <div class="loan-detail-item">
+                            <span class="detail-label">APPLICATION ID</span>
+                            <span class="detail-value">#@loan.Id</span>
+                        </div>
+                    </div>
+                    <div class="loan-actions">
+                        <form asp-action="ReviewLoan" method="post" class="d-flex gap-2 align-items-center">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="loanId" value="@loan.Id" />
+                            <input type="hidden" name="decision" value="Approved" />
+                            <button type="submit" class="btn btn-mgr-approve"
+                                    onclick="return confirm('Approve loan of $@loan.RequestedAmount.ToString("N2") for @loan.User?.FullName?')">
+                                <i class="bi bi-check-circle-fill me-1"></i>Approve & Disburse
+                            </button>
+                        </form>
+                        <form asp-action="ReviewLoan" method="post" class="d-flex gap-2 align-items-center">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="loanId" value="@loan.Id" />
+                            <input type="hidden" name="decision" value="Rejected" />
+                            <input name="rejectionReason" class="form-control mgr-input form-control-sm" placeholder="Rejection reason..." style="width:180px;" />
+                            <button type="submit" class="btn btn-mgr-reject">
+                                <i class="bi bi-x-circle-fill me-1"></i>Reject
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@* ─── REVIEWED APPLICATIONS ─── *@
+<div class="mgr-card">
+    <div class="mgr-card-header">
+        <i class="bi bi-archive-fill me-2"></i>Reviewed Applications History
+    </div>
+    <div class="mgr-card-body p-0">
+        @if (!reviewed.Any())
+        {
+            <div class="text-center py-4 text-muted"><p class="mb-0">No reviewed applications yet.</p></div>
+        }
+        else
+        {
+            <table class="table mgr-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Applicant</th>
+                        <th>Amount</th>
+                        <th>Purpose</th>
+                        <th>Credit Score</th>
+                        <th>Status</th>
+                        <th>Reviewed</th>
+                        <th>Reviewed By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var loan in reviewed)
+                    {
+                        <tr>
+                            <td class="ps-3 fw-bold">@loan.User?.FullName</td>
+                            <td class="text-primary fw-bold">$@loan.RequestedAmount.ToString("N2")</td>
+                            <td class="text-muted small">@loan.Purpose</td>
+                            <td>
+                                <span class="@(loan.CreditScore >= 700 ? "text-success" : loan.CreditScore >= 600 ? "text-warning" : "text-danger")">@loan.CreditScore</span>
+                            </td>
+                            <td>
+                                <span class="badge @(loan.Status == "Approved" ? "bg-success" : "bg-danger")">@loan.Status</span>
+                            </td>
+                            <td class="text-muted small">@loan.ReviewedDate?.ToString("MMM dd, yyyy")</td>
+                            <td class="text-muted small">@loan.ReviewedBy</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<style>
+    .loan-application-row { border-bottom: 1px solid var(--mgr-border); padding: 20px; }
+    .loan-application-row:last-child { border-bottom: none; }
+    .loan-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .loan-avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--mgr-accent); color: white; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 800; flex-shrink: 0; }
+    .loan-applicant-name { color: #fff; font-weight: 700; font-size: 1rem; }
+    .loan-meta { color: var(--mgr-muted); font-size: 0.78rem; margin-top: 2px; }
+    .loan-amount { color: var(--mgr-gold); font-size: 1.5rem; font-weight: 800; }
+    .loan-details-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; background: #f8f9fa; border-radius: 8px; padding: 14px; margin-bottom: 14px; border: 1px solid var(--mgr-border); }
+    .loan-detail-item { display: flex; flex-direction: column; gap: 4px; }
+    .detail-label { color: var(--mgr-muted); font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+    .detail-value { color: var(--mgr-text); font-size: 0.88rem; font-weight: 600; }
+    .loan-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .btn-mgr-approve { background: linear-gradient(135deg, #065f46, #059669); color: white; border: none; padding: 9px 20px; border-radius: 8px; font-weight: 700; transition: all 0.2s; }
+    .btn-mgr-approve:hover { background: linear-gradient(135deg, #059669, #10b981); color: white; transform: translateY(-1px); }
+    .btn-mgr-reject { background: linear-gradient(135deg, #7f1d1d, #991b1b); color: white; border: none; padding: 9px 18px; border-radius: 8px; font-weight: 700; transition: all 0.2s; }
+    .btn-mgr-reject:hover { background: linear-gradient(135deg, #991b1b, #dc2626); color: white; }
+</style>
+}

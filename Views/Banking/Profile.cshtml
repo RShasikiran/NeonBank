@@ -1,80 +1,235 @@
 @model NeonBank.Models.User
 @{
-    ViewData["Title"] = "Client Profile";
+    ViewData["Title"] = "My Profile";
+    var kycDoc = ViewBag.KycDoc as NeonBank.Models.KycDocument;
+    var myLoans = ViewBag.MyLoans as List<NeonBank.Models.LoanApplication>;
+    var ks = Model.Account?.KycStatus ?? "Pending";
+    var kycApproved = ks == "Approved";
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-md-7">
-        <div class="card shadow border-0" style="border-radius: 14px; overflow: hidden;">
-            <div style="background: linear-gradient(135deg, #002d72, #004aad); padding: 30px;">
-                <div class="d-flex align-items-center">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center me-4"
-                         style="width: 70px; height: 70px; background: #b2945e; font-size: 2rem; color: white; font-weight: bold;">
+<div class="row justify-content-center mt-3">
+    <div class="col-md-8">
+        @if (!kycApproved)
+        {
+            <div class="alert alert-warning d-flex align-items-center gap-3 mb-4">
+                <i class="bi bi-exclamation-triangle-fill" style="font-size:1.5rem;"></i>
+                <div>
+                    <strong>KYC Verification Required</strong> — Your account is pending identity verification.
+                    Until your KYC is approved, you cannot access banking services (transfers, loans, statements).
+                    Please submit your identity document below.
+                </div>
+            </div>
+        }
+
+        <div class="card shadow-sm border-0 mb-4" style="border-radius: 10px; overflow: hidden;">
+            <div style="background: linear-gradient(135deg, #002d72, #004aad); padding: 28px;">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle d-flex align-items-center justify-content-center"
+                         style="width: 64px; height: 64px; background: #b2945e; font-size: 1.8rem; color: white; font-weight: bold; flex-shrink:0;">
                         @Model.FullName[0].ToString().ToUpper()
                     </div>
                     <div>
-                        <h3 class="text-white mb-0 fw-bold">@Model.FullName</h3>
-                        <span class="badge @(Model.Role == "Admin" ? "bg-danger" : "bg-success") mt-1">
+                        <h4 class="text-white mb-0 fw-bold">@Model.FullName</h4>
+                        <span class="badge @(Model.Role == "Admin" ? "bg-danger" : Model.Role == "Manager" ? "bg-info" : "bg-success") mt-1">
                             @Model.Role.ToUpper()
                         </span>
                     </div>
                 </div>
             </div>
             <div class="card-body p-4">
-                <h5 class="fw-bold mb-4" style="color: #002d72;">
-                    <i class="bi bi-person-lines-fill me-2"></i>Client Information
-                </h5>
+                <h6 class="fw-bold text-uppercase text-muted mb-3" style="font-size:.78rem; letter-spacing:.5px;">
+                    <i class="bi bi-person-lines-fill me-2"></i>Account Details
+                </h6>
+                <div class="row g-0">
+                    <div class="col-sm-5 text-muted fw-bold small py-2 border-bottom">Full Name</div>
+                    <div class="col-sm-7 fw-bold py-2 border-bottom">@Model.FullName</div>
 
-                <div class="row mb-3 align-items-center">
-                    <div class="col-sm-4 text-muted fw-bold">
-                        <i class="bi bi-person me-1"></i>Full Name
-                    </div>
-                    <div class="col-sm-8 fw-bold">@Model.FullName</div>
-                </div>
-                <hr />
-                <div class="row mb-3 align-items-center">
-                    <div class="col-sm-4 text-muted fw-bold">
-                        <i class="bi bi-envelope me-1"></i>Email Address
-                    </div>
-                    <div class="col-sm-8">@Model.Email</div>
-                </div>
-                <hr />
-                <div class="row mb-3 align-items-center">
-                    <div class="col-sm-4 text-muted fw-bold">
-                        <i class="bi bi-credit-card me-1"></i>Account Number
-                    </div>
-                    <div class="col-sm-8">
-                        <code class="fs-5">@(Model.Account?.AccountNumber ?? "Not assigned")</code>
-                    </div>
-                </div>
-                <hr />
-                <div class="row mb-3 align-items-center">
-                    <div class="col-sm-4 text-muted fw-bold">
-                        <i class="bi bi-wallet me-1"></i>Current Balance
-                    </div>
-                    <div class="col-sm-8 fw-bold" style="color: #002d72; font-size: 1.2rem;">
+                    <div class="col-sm-5 text-muted fw-bold small py-2 border-bottom">Email Address</div>
+                    <div class="col-sm-7 py-2 border-bottom">@Model.Email</div>
+
+                    <div class="col-sm-5 text-muted fw-bold small py-2 border-bottom">Account Number</div>
+                    <div class="col-sm-7 py-2 border-bottom"><code>@(Model.Account?.AccountNumber ?? "N/A")</code></div>
+
+                    <div class="col-sm-5 text-muted fw-bold small py-2 border-bottom">Current Balance</div>
+                    <div class="col-sm-7 fw-bold py-2 border-bottom" style="color: #002d72; font-size: 1.1rem;">
                         $@(Model.Account?.Balance.ToString("N2") ?? "0.00")
                     </div>
-                </div>
-                <hr />
-                <div class="row align-items-center">
-                    <div class="col-sm-4 text-muted fw-bold">
-                        <i class="bi bi-shield-check me-1"></i>Membership Role
+
+                    <div class="col-sm-5 text-muted fw-bold small py-2 border-bottom">KYC Status</div>
+                    <div class="col-sm-7 py-2 border-bottom">
+                        @{
+                            var kb = ks == "Approved" ? "success" : ks == "Rejected" ? "danger" : "warning";
+                        }
+                        <span class="badge bg-@kb">@ks</span>
+                        @if (kycDoc?.Status == "Rejected" && !string.IsNullOrEmpty(kycDoc.Notes))
+                        {
+                            <small class="text-danger ms-2"><i class="bi bi-info-circle me-1"></i>@kycDoc.Notes</small>
+                        }
                     </div>
-                    <div class="col-sm-8">
-                        <span class="badge @(Model.Role == "Admin" ? "bg-danger" : "bg-primary") fs-6">
-                            @Model.Role.ToUpper()
-                        </span>
+
+                    <div class="col-sm-5 text-muted fw-bold small py-2">Account Status</div>
+                    <div class="col-sm-7 py-2">
+                        @if (Model.Account?.IsFrozen == true)
+                        {
+                            <span class="badge bg-info"><i class="bi bi-snow me-1"></i>FROZEN</span>
+                            <small class="text-muted ms-2">Contact support to unfreeze</small>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success"><i class="bi bi-unlock-fill me-1"></i>ACTIVE</span>
+                        }
                     </div>
                 </div>
             </div>
-            <div class="card-footer bg-light text-center py-3">
-                <small class="text-muted">
-                    <i class="bi bi-info-circle me-1"></i>
-                    To update your legal information, please
-                    <a asp-controller="Banking" asp-action="ContactSupport">contact institutional support</a>.
-                </small>
+        </div>
+
+        @if (!kycApproved)
+        {
+            <div class="card shadow-sm border-0 mb-4" style="border-radius: 10px;">
+                <div class="card-header bg-white border-bottom fw-bold" style="color: #002d72;">
+                    <i class="bi bi-id-card me-2"></i>Submit Identity Verification (KYC)
+                </div>
+                <div class="card-body p-4">
+                    @if (kycDoc != null && kycDoc.Status == "Pending")
+                    {
+                        <div class="alert alert-info border-0 mb-3">
+                            <i class="bi bi-clock-history me-2"></i>
+                            Your KYC submission is under review. A manager will verify your documents shortly.
+                            <br /><small class="text-muted">Submitted: @kycDoc.SubmittedDate.ToString("MMM dd, yyyy HH:mm")</small>
+                        </div>
+                    }
+                    else
+                    {
+                        @if (kycDoc?.Status == "Rejected")
+                        {
+                            <div class="alert alert-danger border-0 mb-3">
+                                <i class="bi bi-x-circle me-2"></i>
+                                <strong>Previous submission rejected.</strong>
+                                @if (!string.IsNullOrEmpty(kycDoc.Notes))
+                                {
+                                    <span> Reason: @kycDoc.Notes</span>
+                                }
+                                <br /><small>Please resubmit with a valid document.</small>
+                            </div>
+                        }
+                        <form asp-action="SubmitKyc" asp-controller="Banking" method="post" enctype="multipart/form-data" class="row g-3">
+                            @Html.AntiForgeryToken()
+                            <div class="col-md-5">
+                                <label class="fw-bold small">Document Type</label>
+                                <select name="documentType" class="form-select" required>
+                                    <option value="National ID">National ID</option>
+                                    <option value="Passport">Passport</option>
+                                    <option value="Driver's License">Driver's License</option>
+                                </select>
+                            </div>
+                            <div class="col-md-7">
+                                <label class="fw-bold small">Document Number</label>
+                                <input name="documentNumber" class="form-control" placeholder="e.g. ABC-123456" required />
+                            </div>
+                            <div class="col-12">
+                                <label class="fw-bold small">
+                                    Upload Document Photo (Proof of Identity)
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <input name="documentImage" type="file" class="form-control" accept="image/*,.pdf"
+                                       required onchange="previewImage(this)" />
+                                <small class="text-muted">Upload a clear photo or scan of your ID (JPG, PNG, or PDF)</small>
+                            </div>
+                            <div class="col-12" id="imagePreviewContainer" style="display:none;">
+                                <label class="fw-bold small">Preview</label>
+                                <img id="imagePreview" src="" alt="Preview" class="img-fluid border rounded" style="max-height:200px;" />
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-bank">
+                                    <i class="bi bi-upload me-2"></i>Submit KYC Documents
+                                </button>
+                            </div>
+                        </form>
+                    }
+                </div>
             </div>
+        }
+
+        @if (myLoans != null && myLoans.Any())
+        {
+            <div class="card shadow-sm border-0 mb-4" style="border-radius: 10px;">
+                <div class="card-header bg-white border-bottom fw-bold" style="color: #002d72;">
+                    <i class="bi bi-file-earmark-text me-2"></i>My Loan Applications
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead style="background:#f8f9fa;">
+                            <tr>
+                                <th class="ps-4">Amount</th>
+                                <th>Purpose</th>
+                                <th>Applied</th>
+                                <th>Status</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var loan in myLoans)
+                            {
+                                <tr>
+                                    <td class="ps-4 fw-bold">$@loan.RequestedAmount.ToString("N2")</td>
+                                    <td class="text-muted small">@loan.Purpose</td>
+                                    <td class="text-muted small">@loan.AppliedDate.ToString("MMM dd, yyyy")</td>
+                                    <td>
+                                        <span class="badge @(loan.Status == "Approved" ? "bg-success" : loan.Status == "Rejected" ? "bg-danger" : "bg-warning text-dark")">
+                                            @loan.Status
+                                        </span>
+                                    </td>
+                                    <td class="text-muted small">
+                                        @if (loan.Status == "Approved")
+                                        {
+                                            <span class="text-success"><i class="bi bi-check-circle me-1"></i>Funds disbursed to your account</span>
+                                        }
+                                        else if (loan.Status == "Rejected" && !string.IsNullOrEmpty(loan.RejectionReason))
+                                        {
+                                            <span class="text-danger"><i class="bi bi-x-circle me-1"></i>@loan.RejectionReason</span>
+                                        }
+                                        else if (loan.Status == "Pending")
+                                        {
+                                            <span class="text-muted"><i class="bi bi-clock me-1"></i>Under review</span>
+                                        }
+                                        else
+                                        {
+                                            <span>—</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        <div class="card-footer bg-white text-center py-3 border rounded" style="border-radius:10px !important;">
+            <small class="text-muted">
+                <i class="bi bi-info-circle me-1"></i>
+                To update your account information, please
+                <a asp-controller="Banking" asp-action="ContactSupport">contact support</a>.
+            </small>
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        function previewImage(input) {
+            const container = document.getElementById('imagePreviewContainer');
+            const preview = document.getElementById('imagePreview');
+            if (input.files && input.files[0] && input.files[0].type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    container.style.display = 'block';
+                };
+                reader.readAsDataURL(input.files[0]);
+            } else {
+                container.style.display = 'none';
+            }
+        }
+    </script>
+}

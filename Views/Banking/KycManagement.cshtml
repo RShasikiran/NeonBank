@@ -1,0 +1,151 @@
+@model IEnumerable<NeonBank.Models.KycDocument>
+@{
+    ViewData["Title"] = "KYC Management";
+    Layout = "_ManagerLayout";
+}
+
+<div class="mgr-page-header">
+    <div>
+        <div class="mgr-page-title"><i class="bi bi-person-vcard-fill me-2"></i>KYC Approval Queue</div>
+        <div class="mgr-page-sub">Know Your Customer — Identity Verification</div>
+    </div>
+    <a asp-action="ManagerDashboard" class="btn btn-mgr-outline btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Dashboard</a>
+</div>
+
+@{
+    var pending = Model.Where(k => k.Status == "Pending").ToList();
+    var reviewed = Model.Where(k => k.Status != "Pending").OrderByDescending(k => k.ReviewedDate).ToList();
+}
+
+<div class="mgr-card mb-4">
+    <div class="mgr-card-header">
+        <span><i class="bi bi-hourglass-split me-2 text-warning"></i>Pending Verifications</span>
+        <span class="badge bg-warning text-dark">@pending.Count</span>
+    </div>
+    <div class="mgr-card-body p-0">
+        @if (!pending.Any())
+        {
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-shield-check text-success" style="font-size:2.5rem;"></i>
+                <p class="mt-3 mb-0">All KYC submissions have been reviewed.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var kyc in pending)
+            {
+                <div class="border-bottom p-4">
+                    <div class="row align-items-start g-3">
+                        <div class="col-md-3">
+                            <div class="fw-bold">@kyc.User?.FullName</div>
+                            <div class="text-muted small">@kyc.User?.Email</div>
+                            <div class="text-muted small mt-1">Acc: <code>@kyc.User?.Account?.AccountNumber</code></div>
+                            <div class="mt-2">
+                                <span class="badge bg-secondary">@kyc.DocumentType</span>
+                            </div>
+                            <div class="mt-1">
+                                <span class="text-muted small">Doc #: </span>
+                                <code class="small">@kyc.DocumentNumber</code>
+                            </div>
+                            <div class="text-muted small mt-1">Submitted: @kyc.SubmittedDate.ToString("MMM dd, yyyy HH:mm")</div>
+                        </div>
+                        <div class="col-md-4">
+                            @if (!string.IsNullOrEmpty(kyc.ImagePath))
+                            {
+                                <div class="border rounded p-2 text-center bg-light">
+                                    <p class="text-muted small mb-1 fw-bold">Identity Document</p>
+                                    <img src="@kyc.ImagePath" alt="ID Document"
+                                         class="img-fluid rounded" style="max-height:180px; object-fit:contain; cursor:pointer;"
+                                         onclick="window.open('@kyc.ImagePath', '_blank')" />
+                                    <div class="mt-1">
+                                        <a href="@kyc.ImagePath" target="_blank" class="text-muted small">
+                                            <i class="bi bi-zoom-in me-1"></i>View Full Size
+                                        </a>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="border rounded p-3 text-center bg-light text-muted">
+                                    <i class="bi bi-image" style="font-size:2rem;"></i>
+                                    <p class="mb-0 small mt-1">No image uploaded</p>
+                                </div>
+                            }
+                        </div>
+                        <div class="col-md-5">
+                            <p class="text-muted small fw-bold mb-2">Review Decision</p>
+                            <div class="d-flex gap-2 mb-2">
+                                <form asp-action="ReviewKyc" method="post" class="flex-fill">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="kycId" value="@kyc.Id" />
+                                    <input type="hidden" name="decision" value="Approved" />
+                                    <button type="submit" class="btn btn-mgr-approve w-100"
+                                            onclick="return confirm('Approve KYC for @kyc.User?.FullName?')">
+                                        <i class="bi bi-check-circle me-1"></i>Approve
+                                    </button>
+                                </form>
+                            </div>
+                            <form asp-action="ReviewKyc" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="kycId" value="@kyc.Id" />
+                                <input type="hidden" name="decision" value="Rejected" />
+                                <div class="mb-2">
+                                    <input name="notes" class="form-control form-control-sm" placeholder="Rejection reason (required)..." required />
+                                </div>
+                                <button type="submit" class="btn btn-mgr-reject w-100">
+                                    <i class="bi bi-x-circle me-1"></i>Reject with Reason
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</div>
+
+<div class="mgr-card">
+    <div class="mgr-card-header">
+        <span><i class="bi bi-archive-fill me-2"></i>Reviewed KYC Records</span>
+        <span class="badge bg-secondary">@reviewed.Count</span>
+    </div>
+    <div class="mgr-card-body p-0">
+        @if (!reviewed.Any())
+        {
+            <div class="text-center py-4 text-muted"><p class="mb-0">No reviewed records yet.</p></div>
+        }
+        else
+        {
+            <table class="mgr-table">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Client</th>
+                        <th>Document</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                        <th>Reviewed By</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var kyc in reviewed)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <div class="fw-bold">@kyc.User?.FullName</div>
+                                <div class="text-muted small">@kyc.User?.Email</div>
+                            </td>
+                            <td class="text-muted small">@kyc.DocumentType &mdash; <code>@kyc.DocumentNumber</code></td>
+                            <td>
+                                <span class="badge @(kyc.Status == "Approved" ? "bg-success" : "bg-danger")">@kyc.Status</span>
+                            </td>
+                            <td class="text-muted small">@(kyc.Notes ?? "—")</td>
+                            <td class="text-muted small">@(kyc.ReviewedBy ?? "—")</td>
+                            <td class="text-muted small">@kyc.ReviewedDate?.ToString("MMM dd, yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

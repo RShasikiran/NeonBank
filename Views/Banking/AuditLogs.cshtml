@@ -1,0 +1,76 @@
+@model IEnumerable<NeonBank.Models.AuditLog>
+@{
+    ViewData["Title"] = "Audit Logs";
+    Layout = User.IsInRole("Admin") ? "_AdminLayout" : "_ManagerLayout";
+}
+
+@if (User.IsInRole("Admin"))
+{
+    <div class="adm-page-header">
+        <div>
+            <div class="adm-page-title"><i class="bi bi-journal-text me-2"></i>System Audit Logs</div>
+            <div class="adm-page-sub">Complete record of all staff actions — last 200 entries</div>
+        </div>
+        <a asp-action="AdminDashboard" class="btn btn-sm" style="border:1px solid #dee2e6;">
+            <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+    </div>
+}
+else
+{
+    <div class="mgr-page-header">
+        <div>
+            <div class="mgr-page-title"><i class="bi bi-journal-text me-2"></i>Audit Logs</div>
+            <div class="mgr-page-sub">Staff activity trail — last 200 entries</div>
+        </div>
+        <a asp-action="ManagerDashboard" class="btn btn-mgr-outline btn-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>
+    </div>
+}
+
+<div class="@(User.IsInRole("Admin") ? "adm-card" : "mgr-card")">
+    <div class="@(User.IsInRole("Admin") ? "adm-card-header" : "mgr-card-header")">
+        <span><i class="bi bi-list-ul me-2"></i>Audit Events</span>
+        <span class="badge bg-secondary">@Model.Count() records</span>
+    </div>
+    <div style="padding:0;">
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5 text-muted">
+                <i class="bi bi-journal" style="font-size:2.5rem;"></i>
+                <p class="mt-3 mb-0">No audit events recorded yet.</p>
+            </div>
+        }
+        else
+        {
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Timestamp</th>
+                        <th>Actor</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                        <th>Details</th>
+                        <th>IP Address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Model)
+                    {
+                        <tr>
+                            <td class="ps-4 text-muted small">@log.Timestamp.ToString("MMM dd, yyyy HH:mm:ss")</td>
+                            <td class="fw-bold">@log.ActorName</td>
+                            <td>
+                                <span class="badge @(log.ActorRole == "Admin" ? "bg-danger" : log.ActorRole == "Manager" ? "bg-primary" : "bg-secondary")">
+                                    @log.ActorRole
+                                </span>
+                            </td>
+                            <td class="fw-bold text-primary small">@log.Action</td>
+                            <td class="text-muted small">@log.Details</td>
+                            <td class="text-muted small"><code>@log.IpAddress</code></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

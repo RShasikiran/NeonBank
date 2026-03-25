@@ -11,6 +11,7 @@ namespace NeonBank
 
             // 1. SERVICES
             builder.Services.AddControllersWithViews();
+            builder.Services.AddHttpContextAccessor();
 
             // SQL Server Connection
             builder.Services.AddDbContext<ApplicationDbContext>(options =>

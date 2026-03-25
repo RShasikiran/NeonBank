@@ -1,0 +1,330 @@
+@model List<NeonBank.Models.FixedDeposit>
+@{
+    ViewData["Title"] = "Deposits — FD & RD";
+    Layout = "_Layout";
+    var rates      = ViewBag.InterestRates as List<NeonBank.Models.InterestRate>;
+    decimal fdRate = rates?.FirstOrDefault(r => r.AccountType == "FixedDeposit")?.Rate ?? 6.75m;
+    decimal rdRate = rates?.FirstOrDefault(r => r.AccountType == "RecurringDeposit")?.Rate ?? 5.50m;
+    decimal balance = (decimal)(ViewBag.Balance ?? 0m);
+    var rds = ViewBag.RDs as List<NeonBank.Models.RecurringDeposit> ?? new List<NeonBank.Models.RecurringDeposit>();
+}
+
+<div class="container py-4">
+    <div class="row mb-4 align-items-center">
+        <div class="col">
+            <h3 class="fw-bold"><i class="bi bi-piggy-bank me-2 text-success"></i>Fixed &amp; Recurring Deposits</h3>
+            <p class="text-muted mb-0">Grow your savings with guaranteed returns.</p>
+        </div>
+        <div class="col-auto">
+            <span class="badge bg-success fs-6 py-2 px-3">
+                <i class="bi bi-wallet2 me-1"></i>Balance: $@balance.ToString("N2")
+            </span>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <ul class="nav nav-tabs mb-4" id="depositTabs">
+        <li class="nav-item">
+            <button class="nav-link active fw-semibold" data-bs-toggle="tab" data-bs-target="#fdTab">
+                <i class="bi bi-bank me-1"></i>Fixed Deposit (FD)
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link fw-semibold" data-bs-toggle="tab" data-bs-target="#rdTab">
+                <i class="bi bi-arrow-repeat me-1"></i>Recurring Deposit (RD)
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+
+        @* ── FD TAB ─────────────────────────────────────────────────── *@
+        <div class="tab-pane fade show active" id="fdTab">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-success text-white py-3">
+                            <h5 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Open Fixed Deposit</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <form asp-action="CreateFD" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="fdType" value="FD" />
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Amount ($)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" name="principal" class="form-control"
+                                               placeholder="Minimum $500" min="500" step="100"
+                                               required oninput="calcFD()">
+                                    </div>
+                                    <div class="form-text">Minimum FD: $500</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Interest Rate (% p.a.)</label>
+                                    <div class="input-group">
+                                        <input type="number" name="interestRate" id="fdRate"
+                                               class="form-control" value="@fdRate"
+                                               step="0.01" min="0.1" max="20" required oninput="calcFD()">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Tenure</label>
+                                    <select name="tenureMonths" id="fdTenure" class="form-select" onchange="calcFD()">
+                                        <option value="3">3 Months</option>
+                                        <option value="6">6 Months</option>
+                                        <option value="12" selected>12 Months (1 Year)</option>
+                                        <option value="24">24 Months (2 Years)</option>
+                                        <option value="36">36 Months (3 Years)</option>
+                                        <option value="60">60 Months (5 Years)</option>
+                                    </select>
+                                </div>
+                                <div class="alert alert-info py-2 mb-3" id="fdPreview">
+                                    <div class="small text-muted">Maturity Preview</div>
+                                    <div id="fdMaturity" class="fw-semibold">Enter amount to calculate</div>
+                                </div>
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="bi bi-check-circle me-1"></i>Open FD
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h6 class="mb-0 fw-semibold"><i class="bi bi-list-ul me-2 text-success"></i>My Fixed Deposits</h6>
+                        </div>
+                        @if (!Model.Any())
+                        {
+                            <div class="card-body text-center py-5 text-muted">
+                                <i class="bi bi-piggy-bank fs-1 d-block mb-2"></i>
+                                <p>No FDs yet. Open your first Fixed Deposit!</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th class="ps-3">Principal</th>
+                                            <th>Rate</th>
+                                            <th>Tenure</th>
+                                            <th>Matures</th>
+                                            <th>Returns</th>
+                                            <th>Status</th>
+                                            <th class="pe-3">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var fd in Model)
+                                        {
+                                            <tr>
+                                                <td class="ps-3 fw-semibold">$@fd.Principal.ToString("N2")</td>
+                                                <td>@fd.InterestRate%</td>
+                                                <td>@fd.TenureMonths mo</td>
+                                                <td>
+                                                    @fd.MaturityDate.ToString("MMM dd, yyyy")
+                                                    @if (fd.Status == "Active")
+                                                    {
+                                                        var d = (fd.MaturityDate - DateTime.Now).Days;
+                                                        <div class="small @(d < 30 ? "text-warning" : "text-muted")">@d days left</div>
+                                                    }
+                                                </td>
+                                                <td class="text-success fw-semibold">$@fd.MaturityAmount.ToString("N2")</td>
+                                                <td>
+                                                    @if (fd.Status == "Active")
+                                                    { <span class="badge bg-success">Active</span> }
+                                                    else
+                                                    { <span class="badge bg-secondary">Closed</span> }
+                                                </td>
+                                                <td class="pe-3">
+                                                    @if (fd.Status == "Active")
+                                                    {
+                                                        bool early = DateTime.Now < fd.MaturityDate;
+                                                        <form asp-action="CloseFD" method="post" style="display:inline;">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="fdId" value="@fd.Id" />
+                                                            <button type="submit"
+                                                                    class="btn btn-sm @(early ? "btn-warning" : "btn-success")"
+                                                                    onclick="return confirm('@(early ? "Close early? 10% penalty on interest applies." : "Redeem FD at maturity?")')">
+                                                                @(early ? "Close Early" : "Redeem")
+                                                            </button>
+                                                        </form>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @* ── RD TAB ─────────────────────────────────────────────────── *@
+        <div class="tab-pane fade" id="rdTab">
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-primary text-white py-3">
+                            <h5 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Open Recurring Deposit</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <form asp-action="CreateRD" method="post">
+                                @Html.AntiForgeryToken()
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Monthly Amount ($)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" name="monthlyAmount" class="form-control"
+                                               placeholder="Minimum $100" min="100" step="50"
+                                               required oninput="calcRD()">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Interest Rate (% p.a.)</label>
+                                    <div class="input-group">
+                                        <input type="number" name="interestRate" id="rdRate"
+                                               class="form-control" value="@rdRate"
+                                               step="0.01" min="0.1" max="20" required oninput="calcRD()">
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Tenure</label>
+                                    <select name="tenureMonths" id="rdTenure" class="form-select" onchange="calcRD()">
+                                        <option value="6">6 Months</option>
+                                        <option value="12" selected>12 Months</option>
+                                        <option value="24">24 Months (2 Years)</option>
+                                        <option value="36">36 Months (3 Years)</option>
+                                    </select>
+                                </div>
+                                <div class="alert alert-info py-2 mb-3" id="rdPreview">
+                                    <div class="small text-muted">Maturity Preview</div>
+                                    <div id="rdMaturity" class="fw-semibold">Enter amount to calculate</div>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="bi bi-check-circle me-1"></i>Start RD
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-white border-bottom py-3">
+                            <h6 class="mb-0 fw-semibold"><i class="bi bi-list-ul me-2 text-primary"></i>My Recurring Deposits</h6>
+                        </div>
+                        @if (!rds.Any())
+                        {
+                            <div class="card-body text-center py-5 text-muted">
+                                <i class="bi bi-arrow-repeat fs-1 d-block mb-2"></i>
+                                <p>No RDs yet. Start a Recurring Deposit today!</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th class="ps-3">Monthly</th>
+                                            <th>Rate</th>
+                                            <th>Progress</th>
+                                            <th>Deposited</th>
+                                            <th>Matures</th>
+                                            <th>Status</th>
+                                            <th class="pe-3">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var rd in rds)
+                                        {
+                                            int pct = rd.TenureMonths > 0 ? rd.PaidInstallments * 100 / rd.TenureMonths : 0;
+                                            <tr>
+                                                <td class="ps-3 fw-semibold">$@rd.MonthlyAmount.ToString("N2")</td>
+                                                <td>@rd.InterestRate%</td>
+                                                <td>
+                                                    <div class="progress" style="width:80px;height:8px;">
+                                                        <div class="progress-bar bg-primary" style="width:@pct%"></div>
+                                                    </div>
+                                                    <small class="text-muted">@rd.PaidInstallments/@rd.TenureMonths</small>
+                                                </td>
+                                                <td>$@rd.TotalDeposited.ToString("N2")</td>
+                                                <td class="small">@rd.MaturityDate.ToString("MMM yyyy")</td>
+                                                <td>
+                                                    @if (rd.Status == "Active")
+                                                    { <span class="badge bg-success">Active</span> }
+                                                    else
+                                                    { <span class="badge bg-secondary">Closed</span> }
+                                                </td>
+                                                <td class="pe-3">
+                                                    @if (rd.Status == "Active" && rd.PaidInstallments < rd.TenureMonths)
+                                                    {
+                                                        <form asp-action="PayRDInstallment" method="post" style="display:inline;">
+                                                            @Html.AntiForgeryToken()
+                                                            <input type="hidden" name="rdId" value="@rd.Id" />
+                                                            <button type="submit" class="btn btn-sm btn-primary"
+                                                                    onclick="return confirm('Pay monthly installment of $@rd.MonthlyAmount.ToString("N2")?')">
+                                                                Pay
+                                                            </button>
+                                                        </form>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function calcFD() {
+    const P = parseFloat(document.querySelector('[name="principal"]')?.value) || 0;
+    const r = (parseFloat(document.getElementById('fdRate')?.value) || 0) / 100 / 12;
+    const n = parseInt(document.getElementById('fdTenure')?.value) || 12;
+    if (P <= 0) { document.getElementById('fdMaturity').textContent = 'Enter amount to calculate'; return; }
+    const mat = P * Math.pow(1 + r, n);
+    const matDate = new Date(); matDate.setMonth(matDate.getMonth() + n);
+    document.getElementById('fdMaturity').innerHTML =
+        `Maturity: <strong>$${mat.toFixed(2)}</strong> on ${matDate.toDateString()} <span class="text-success">(+$${(mat - P).toFixed(2)})</span>`;
+}
+function calcRD() {
+    const P = parseFloat(document.querySelector('[name="monthlyAmount"]')?.value) || 0;
+    const r = (parseFloat(document.getElementById('rdRate')?.value) || 0) / 100 / 12;
+    const n = parseInt(document.getElementById('rdTenure')?.value) || 12;
+    if (P <= 0) { document.getElementById('rdMaturity').textContent = 'Enter amount to calculate'; return; }
+    const mat = P * n * (1 + r * (n + 1) / 2);
+    const matDate = new Date(); matDate.setMonth(matDate.getMonth() + n);
+    document.getElementById('rdMaturity').innerHTML =
+        `Maturity: <strong>$${mat.toFixed(2)}</strong> on ${matDate.toDateString()} <span class="text-success">(Total deposited: $${(P * n).toFixed(2)})</span>`;
+}
+</script>

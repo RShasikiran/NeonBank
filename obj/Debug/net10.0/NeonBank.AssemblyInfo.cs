@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("NeonBank")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+352e9896b33411e1444e55e7c76532ccdf768202")]
 [assembly: System.Reflection.AssemblyProductAttribute("NeonBank")]
 [assembly: System.Reflection.AssemblyTitleAttribute("NeonBank")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
