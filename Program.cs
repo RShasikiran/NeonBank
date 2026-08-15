@@ -15,7 +15,8 @@ namespace NeonBank
 
             // SQL Server Connection
             builder.Services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"),
+        sqlOptions => sqlOptions.EnableRetryOnFailure()));
 
             // Cookie Authentication Configuration
             builder.Services.AddAuthentication("CookieAuth")

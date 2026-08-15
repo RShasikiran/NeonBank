@@ -39,6 +39,7 @@ namespace NeonBank.Controllers
             }
 
             model.Role = "Customer";
+            model.Password = BCrypt.Net.BCrypt.HashPassword(model.Password);
 
             _context.Users.Add(model);
             await _context.SaveChangesAsync();
@@ -75,10 +76,9 @@ namespace NeonBank.Controllers
                 return View();
             }
 
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.Email == email && u.Password == password);
+            var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
 
-            if (user != null)
+            if (user != null && BCrypt.Net.BCrypt.Verify(password, user.Password))
             {
                 var claims = new List<Claim>
                 {
@@ -105,7 +105,22 @@ namespace NeonBank.Controllers
             ViewBag.Error = "Invalid email or password. Please try again.";
             return View();
         }
+        [HttpGet]
+        public async Task<IActionResult> FixPasswords()
+        {
+            var users = await _context.Users.ToListAsync();
 
+            foreach (var user in users)
+            {
+                if (!user.Password.StartsWith("$2"))
+                {
+                    user.Password = BCrypt.Net.BCrypt.HashPassword(user.Password);
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return Content("Passwords fixed successfully!");
+        }
         private IActionResult RedirectBasedOnRole()
         {
             if (User.IsInRole("Admin")) return RedirectToAction("AdminDashboard", "Banking");

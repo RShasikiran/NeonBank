@@ -61,16 +61,42 @@
                             <td>@t.Subject</td>
                             <td><span class="badge bg-secondary">@t.Category</span></td>
                             <td>
-                                @if (t.Priority == "Urgent") { <span class="badge bg-danger">Urgent</span> }
-                                else if (t.Priority == "High") { <span class="badge bg-warning text-dark">High</span> }
-                                else { <span class="badge bg-primary">@t.Priority</span> }
+                                @if (t.Priority == "Urgent")
+                                {
+                                    <span class="badge bg-danger">Urgent</span>
+                                }
+                                else if (t.Priority == "High")
+                                {
+
+                                    <span class="badge bg-warning text-dark">High</span>
+                                }
+                                else
+                                {
+
+                                    <span class="badge bg-primary">@t.Priority</span>
+                                }
                             </td>
                             <td class="small text-muted">@t.CreatedDate.ToString("MMM dd")</td>
                             <td>
-                                @if (t.Status == "Open") { <span class="badge bg-primary">Open</span> }
-                                else if (t.Status == "InProgress") { <span class="badge bg-info">In Progress</span> }
-                                else if (t.Status == "Resolved") { <span class="badge bg-success">Resolved</span> }
-                                else { <span class="badge bg-secondary">Closed</span> }
+                                @if (t.Status == "Open")
+                                {
+                                    <span class="badge bg-primary">Open</span>
+                                }
+                                else if (t.Status == "InProgress")
+                                {
+
+                                    <span class="badge bg-info">In Progress</span>
+                                }
+                                else if (t.Status == "Resolved")
+                                {
+
+                                    <span class="badge bg-success">Resolved</span>
+                                }
+                                else
+                                {
+
+                                    <span class="badge bg-secondary">Closed</span>
+                                }
                             </td>
                             <td class="pe-3">
                                 <a href="/Banking/TicketDetail/@t.Id" class="btn btn-sm btn-outline-primary">
@@ -81,16 +107,17 @@
                     }
                 </tbody>
             </table>
+            @await Html.PartialAsync("_Pager")
         </div>
     </div>
 </div>
 
 <script>
-function filterTickets(status, btn) {
-    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    document.querySelectorAll('#ticketTable tr[data-status]').forEach(row => {
-        row.style.display = (status === 'all' || row.getAttribute('data-status') === status) ? '' : 'none';
-    });
-}
+    function filterTickets(status, btn) {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('#ticketTable tr[data-status]').forEach(row => {
+            row.style.display = (status === 'all' || row.getAttribute('data-status') === status) ? '' : 'none';
+        });
+    }
 </script>

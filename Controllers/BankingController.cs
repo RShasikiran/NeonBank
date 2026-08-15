@@ -58,7 +58,33 @@ namespace NeonBank.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Transfer(string receiverAccNo, decimal amount)
+        public async Task<IActionResult> SetTransactionPin(string? currentPin, string newPin, string confirmPin)
+        {
+            var userId = GetUserId();
+            var account = await _context.Accounts.FirstOrDefaultAsync(a => a.UserId == userId);
+            if (account == null) { TempData["Error"] = "Account not found."; return RedirectToAction("Profile"); }
+
+            if (!string.IsNullOrEmpty(account.TransactionPinHash))
+            {
+                // Changing an existing PIN requires the current one.
+                if (string.IsNullOrWhiteSpace(currentPin) || !BCrypt.Net.BCrypt.Verify(currentPin, account.TransactionPinHash))
+                { TempData["Error"] = "Current PIN is incorrect."; return RedirectToAction("Profile"); }
+            }
+
+            if (string.IsNullOrWhiteSpace(newPin) || newPin.Length < 4 || newPin.Length > 6 || !newPin.All(char.IsDigit))
+            { TempData["Error"] = "PIN must be 4-6 digits."; return RedirectToAction("Profile"); }
+            if (newPin != confirmPin) { TempData["Error"] = "PINs do not match."; return RedirectToAction("Profile"); }
+
+            account.TransactionPinHash = BCrypt.Net.BCrypt.HashPassword(newPin);
+            await _context.SaveChangesAsync();
+            await WriteAuditLog("Transaction PIN Set", "Customer set/updated their transaction PIN");
+            TempData["Success"] = "Transaction PIN updated successfully.";
+            return RedirectToAction("Profile");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Transfer(string receiverAccNo, decimal amount, string pin)
         {
             var senderId = GetUserId();
             if (User.IsInRole("Customer") && !await IsKycApproved(senderId)) { TempData["Error"] = "KYC required."; return RedirectToAction("Profile"); }
@@ -68,29 +94,60 @@ namespace NeonBank.Controllers
             if (amount <= 0) { TempData["Error"] = "Amount must be greater than zero."; return RedirectToAction("Dashboard"); }
             if (senderAcc.AccountNumber == receiverAccNo) { TempData["Error"] = "Cannot transfer to your own account."; return RedirectToAction("Dashboard"); }
 
+            if (string.IsNullOrEmpty(senderAcc.TransactionPinHash))
+            { TempData["Error"] = "You haven't set a transaction PIN yet. Set one in your Profile before transferring."; return RedirectToAction("Dashboard"); }
+            if (string.IsNullOrWhiteSpace(pin) || !BCrypt.Net.BCrypt.Verify(pin, senderAcc.TransactionPinHash))
+            { TempData["Error"] = "Incorrect transaction PIN."; return RedirectToAction("Dashboard"); }
+
             var receiverAcc = await _context.Accounts.FirstOrDefaultAsync(a => a.AccountNumber == receiverAccNo);
             if (receiverAcc == null) { TempData["Error"] = "Recipient account not found."; return RedirectToAction("Dashboard"); }
-            if (senderAcc.Balance < amount) { TempData["Error"] = $"Insufficient funds. Balance: ${senderAcc.Balance:N2}"; return RedirectToAction("Dashboard"); }
 
-            senderAcc.Balance -= amount;
-            receiverAcc.Balance += amount;
-            _context.Transactions.AddRange(
-                new Transaction { AccountId = senderAcc.AccountId, Amount = -amount, Type = "Transfer", Description = $"Transfer to {receiverAccNo}", TransactionDate = DateTime.Now },
-                new Transaction { AccountId = receiverAcc.AccountId, Amount = amount, Type = "Transfer", Description = $"Transfer from {senderAcc.AccountNumber}", TransactionDate = DateTime.Now }
-            );
-            await _context.SaveChangesAsync();
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                // Re-fetch sender balance inside the transaction to guard against a race
+                // between the check above and this write (e.g. two simultaneous transfers).
+                await _context.Entry(senderAcc).ReloadAsync();
+                if (senderAcc.Balance < amount) { TempData["Error"] = $"Insufficient funds. Balance: ${senderAcc.Balance:N2}"; return RedirectToAction("Dashboard"); }
+
+                senderAcc.Balance -= amount;
+                receiverAcc.Balance += amount;
+                _context.Transactions.AddRange(
+                    new Transaction { AccountId = senderAcc.AccountId, Amount = -amount, Type = "Transfer", Description = $"Transfer to {receiverAccNo}", TransactionDate = DateTime.Now },
+                    new Transaction { AccountId = receiverAcc.AccountId, Amount = amount, Type = "Transfer", Description = $"Transfer from {senderAcc.AccountNumber}", TransactionDate = DateTime.Now }
+                );
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "Transfer failed. Please try again.";
+                return RedirectToAction("Dashboard");
+            }
             await WriteAuditLog("Fund Transfer", $"${amount:N2} to {receiverAccNo}");
             TempData["Success"] = $"Transferred ${amount:N2} to {receiverAccNo} successfully.";
             return RedirectToAction("Dashboard");
         }
 
-        public async Task<IActionResult> TransactionHistory()
+        private const int PageSize = 20;
+
+        public async Task<IActionResult> TransactionHistory(int page = 1)
         {
             var userId = GetUserId();
             if (User.IsInRole("Customer") && !await IsKycApproved(userId)) { TempData["Error"] = "KYC required."; return RedirectToAction("Profile"); }
-            var account = await _context.Accounts.Include(a => a.Transactions).FirstOrDefaultAsync(a => a.UserId == userId);
+            var account = await _context.Accounts.FirstOrDefaultAsync(a => a.UserId == userId);
             if (account == null) return RedirectToAction("Index", "Home");
-            return View(account.Transactions.OrderByDescending(t => t.TransactionDate).ToList());
+
+            if (page < 1) page = 1;
+            var query = _context.Transactions.Where(t => t.AccountId == account.AccountId).OrderByDescending(t => t.TransactionDate);
+            int totalCount = await query.CountAsync();
+            var pageItems = await query.Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
+
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+            ViewBag.PagerAction = "TransactionHistory";
+            return View(pageItems);
         }
 
         public async Task<IActionResult> Profile()
@@ -110,13 +167,25 @@ namespace NeonBank.Controllers
             if (string.IsNullOrWhiteSpace(documentNumber)) { TempData["Error"] = "Document number required."; return RedirectToAction("Profile"); }
             if (documentImage == null || documentImage.Length == 0) { TempData["Error"] = "Please upload a photo of your identity document."; return RedirectToAction("Profile"); }
 
+            // Validate file type (extension + declared content-type) and size before touching disk.
+            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".pdf" };
+            var allowedContentTypes = new[] { "image/jpeg", "image/png", "application/pdf" };
+            var ext = Path.GetExtension(documentImage.FileName).ToLowerInvariant();
+            const long maxFileSizeBytes = 5 * 1024 * 1024; // 5 MB
+
+            if (!allowedExtensions.Contains(ext) || !allowedContentTypes.Contains(documentImage.ContentType))
+            { TempData["Error"] = "Only JPG, PNG, or PDF files are allowed."; return RedirectToAction("Profile"); }
+            if (documentImage.Length > maxFileSizeBytes)
+            { TempData["Error"] = "File is too large. Maximum size is 5MB."; return RedirectToAction("Profile"); }
+
             var userId = GetUserId();
             var existing = await _context.KycDocuments.FirstOrDefaultAsync(k => k.UserId == userId && k.Status == "Pending");
             if (existing != null) { TempData["Error"] = "You already have a pending KYC submission."; return RedirectToAction("Profile"); }
 
             var uploadsFolder = Path.Combine(_env.WebRootPath, "kyc-uploads");
             Directory.CreateDirectory(uploadsFolder);
-            var fileName = $"kyc_{userId}_{DateTime.Now:yyyyMMddHHmmss}{Path.GetExtension(documentImage.FileName)}";
+            // Use a system-generated GUID filename (not the raw extension of user-controlled input) to avoid path/name tricks.
+            var fileName = $"kyc_{userId}_{DateTime.Now:yyyyMMddHHmmss}_{Guid.NewGuid():N}{ext}";
             using (var stream = new FileStream(Path.Combine(uploadsFolder, fileName), FileMode.Create))
                 await documentImage.CopyToAsync(stream);
 
@@ -129,6 +198,47 @@ namespace NeonBank.Controllers
         // ═══════════════════════════════════════════════════════
         // BATCH 2: LOAN + EMI + REPAYMENT SCHEDULE
         // ═══════════════════════════════════════════════════════
+
+        // Deterministic credit score based on real account activity — not random.
+        // Base 600, adjusted by on-time EMI repayment ratio, savings behaviour (FD/RD),
+        // account balance tier, and any overdue installments. Clamped to 300-900,
+        // the standard real-world credit score range.
+        private async Task<int> CalculateCreditScoreAsync(int userId)
+        {
+            int score = 600;
+
+            var account = await _context.Accounts.FirstOrDefaultAsync(a => a.UserId == userId);
+            if (account == null) return score;
+
+            // Repayment history: the single biggest factor in a real credit score.
+            var allRepayments = await _context.LoanRepayments
+                .Include(r => r.Loan)
+                .Where(r => r.Loan!.UserId == userId && r.DueDate < DateTime.Now)
+                .ToListAsync();
+            if (allRepayments.Count > 0)
+            {
+                int paidOnTime = allRepayments.Count(r => r.Status == "Paid");
+                int overdue = allRepayments.Count(r => r.Status != "Paid" && r.DueDate < DateTime.Now);
+                double onTimeRatio = (double)paidOnTime / allRepayments.Count;
+                score += (int)(onTimeRatio * 150);   // up to +150 for perfect repayment history
+                score -= overdue * 25;                // -25 per overdue/missed installment
+            }
+
+            // Savings behaviour: active FDs/RDs signal financial discipline.
+            int activeFds = await _context.FixedDeposits.CountAsync(f => f.UserId == userId && f.Status == "Active");
+            score += Math.Min(activeFds * 15, 60);    // capped at +60
+
+            // Account balance tier (light weight — balance alone doesn't make creditworthiness).
+            if (account.Balance >= 50000) score += 40;
+            else if (account.Balance >= 10000) score += 20;
+            else if (account.Balance >= 1000) score += 5;
+
+            // Rejected loan applications are a mild negative signal.
+            int rejectedLoans = await _context.LoanApplications.CountAsync(l => l.UserId == userId && l.Status == "Rejected");
+            score -= rejectedLoans * 10;
+
+            return Math.Clamp(score, 300, 900);
+        }
 
         public async Task<IActionResult> RequestLoan()
         {
@@ -160,7 +270,7 @@ namespace NeonBank.Controllers
                 Purpose = $"[{loanType}|{tenureMonths}m] {purpose}",
                 Status = "Pending",
                 AppliedDate = DateTime.Now,
-                CreditScore = new Random().Next(550, 820)
+                CreditScore = await CalculateCreditScoreAsync(userId)
             });
             await _context.SaveChangesAsync();
             TempData["Success"] = $"Loan application for ${amount:N2} submitted. A manager will review within 24 hours.";
@@ -196,13 +306,25 @@ namespace NeonBank.Controllers
             if (repayment.Status == "Paid") { TempData["Error"] = "Already paid."; return RedirectToAction("LoanRepaymentSchedule", new { loanId = repayment.LoanId }); }
 
             var account = repayment.Loan!.Account!;
-            if (account.Balance < repayment.EmiAmount) { TempData["Error"] = $"Insufficient balance. EMI: ${repayment.EmiAmount:N2}"; return RedirectToAction("LoanRepaymentSchedule", new { loanId = repayment.LoanId }); }
+            using var emiTx = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                await _context.Entry(account).ReloadAsync();
+                if (account.Balance < repayment.EmiAmount) { TempData["Error"] = $"Insufficient balance. EMI: ${repayment.EmiAmount:N2}"; return RedirectToAction("LoanRepaymentSchedule", new { loanId = repayment.LoanId }); }
 
-            account.Balance -= repayment.EmiAmount;
-            repayment.Status = "Paid";
-            repayment.PaidDate = DateTime.Now;
-            _context.Transactions.Add(new Transaction { AccountId = account.AccountId, Amount = -repayment.EmiAmount, Type = "EMI Payment", Description = $"EMI #{repayment.InstallmentNumber} — Loan #{repayment.LoanId}", TransactionDate = DateTime.Now });
-            await _context.SaveChangesAsync();
+                account.Balance -= repayment.EmiAmount;
+                repayment.Status = "Paid";
+                repayment.PaidDate = DateTime.Now;
+                _context.Transactions.Add(new Transaction { AccountId = account.AccountId, Amount = -repayment.EmiAmount, Type = "EMI Payment", Description = $"EMI #{repayment.InstallmentNumber} — Loan #{repayment.LoanId}", TransactionDate = DateTime.Now });
+                await _context.SaveChangesAsync();
+                await emiTx.CommitAsync();
+            }
+            catch
+            {
+                await emiTx.RollbackAsync();
+                TempData["Error"] = "EMI payment failed. Please try again.";
+                return RedirectToAction("LoanRepaymentSchedule", new { loanId = repayment.LoanId });
+            }
             TempData["Success"] = $"EMI #{repayment.InstallmentNumber} of ${repayment.EmiAmount:N2} paid successfully.";
             return RedirectToAction("LoanRepaymentSchedule", new { loanId = repayment.LoanId });
         }
@@ -224,36 +346,54 @@ namespace NeonBank.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateFD(decimal principal, decimal interestRate, int tenureMonths, string fdType)
+        public async Task<IActionResult> CreateFD(decimal principal, int tenureMonths, string fdType)
         {
             var userId = GetUserId();
             if (principal <= 0 || principal < 500) { TempData["Error"] = "Minimum amount is $500."; return RedirectToAction("FixedDeposits"); }
             if (tenureMonths < 3) { TempData["Error"] = "Minimum tenure is 3 months."; return RedirectToAction("FixedDeposits"); }
 
+            // Interest rate is always looked up server-side — never trust a client-supplied rate.
+            var rateRecord = await _context.InterestRates.FirstOrDefaultAsync(r => r.AccountType == "FixedDeposit");
+            if (rateRecord == null) { TempData["Error"] = "FD interest rate not configured."; return RedirectToAction("FixedDeposits"); }
+            decimal interestRate = rateRecord.Rate;
+
             var account = await _context.Accounts.FirstOrDefaultAsync(a => a.UserId == userId);
             if (account == null) { TempData["Error"] = "Account not found."; return RedirectToAction("FixedDeposits"); }
-            if (account.Balance < principal) { TempData["Error"] = "Insufficient balance."; return RedirectToAction("FixedDeposits"); }
 
             decimal maturityAmount = principal * (decimal)Math.Pow((double)(1 + interestRate / 100 / 12), tenureMonths);
-            account.Balance -= principal;
 
-            _context.FixedDeposits.Add(new FixedDeposit
+            using var fdTx = await _context.Database.BeginTransactionAsync();
+            try
             {
-                FdNumber = "FD-" + DateTime.Now.ToString("yyyyMMddHHmmss"),
-                UserId = userId,
-                AccountId = account.AccountId,
-                Principal = principal,
-                InterestRate = interestRate,
-                TenureMonths = tenureMonths,
-                Type = "FD",
-                MonthlyInstallment = null,
-                StartDate = DateTime.Now,
-                MaturityDate = DateTime.Now.AddMonths(tenureMonths),
-                MaturityAmount = Math.Round(maturityAmount, 2),
-                Status = "Active"
-            });
-            _context.Transactions.Add(new Transaction { AccountId = account.AccountId, Amount = -principal, Type = "FD Created", Description = $"FD of ${principal:N2} for {tenureMonths} months at {interestRate}% p.a.", TransactionDate = DateTime.Now });
-            await _context.SaveChangesAsync();
+                await _context.Entry(account).ReloadAsync();
+                if (account.Balance < principal) { TempData["Error"] = "Insufficient balance."; return RedirectToAction("FixedDeposits"); }
+
+                account.Balance -= principal;
+                _context.FixedDeposits.Add(new FixedDeposit
+                {
+                    FdNumber = "FD-" + DateTime.Now.ToString("yyyyMMddHHmmss"),
+                    UserId = userId,
+                    AccountId = account.AccountId,
+                    Principal = principal,
+                    InterestRate = interestRate,
+                    TenureMonths = tenureMonths,
+                    Type = "FD",
+                    MonthlyInstallment = null,
+                    StartDate = DateTime.Now,
+                    MaturityDate = DateTime.Now.AddMonths(tenureMonths),
+                    MaturityAmount = Math.Round(maturityAmount, 2),
+                    Status = "Active"
+                });
+                _context.Transactions.Add(new Transaction { AccountId = account.AccountId, Amount = -principal, Type = "FD Created", Description = $"FD of ${principal:N2} for {tenureMonths} months at {interestRate}% p.a.", TransactionDate = DateTime.Now });
+                await _context.SaveChangesAsync();
+                await fdTx.CommitAsync();
+            }
+            catch
+            {
+                await fdTx.RollbackAsync();
+                TempData["Error"] = "FD creation failed. Please try again.";
+                return RedirectToAction("FixedDeposits");
+            }
             await WriteAuditLog("FD Created", $"{GetUserName()} created FD of ${principal:N2}");
             TempData["Success"] = $"FD created! Matures on {DateTime.Now.AddMonths(tenureMonths):MMM dd, yyyy} with ${Math.Round(maturityAmount, 2):N2}.";
             return RedirectToAction("FixedDeposits");
@@ -271,21 +411,36 @@ namespace NeonBank.Controllers
             decimal payout = earlyClose ? fd.Principal + (fd.MaturityAmount - fd.Principal) * 0.9m : fd.MaturityAmount;
             payout = Math.Round(payout, 2);
 
-            fd.Account!.Balance += payout;
-            fd.Status = "Closed";
-            _context.Transactions.Add(new Transaction { AccountId = fd.Account.AccountId, Amount = payout, Type = "FD Closed", Description = $"FD closure — ${payout:N2} credited" + (earlyClose ? " (early closure penalty applied)" : ""), TransactionDate = DateTime.Now });
-            await _context.SaveChangesAsync();
+            using var closeTx = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                fd.Account!.Balance += payout;
+                fd.Status = "Closed";
+                _context.Transactions.Add(new Transaction { AccountId = fd.Account.AccountId, Amount = payout, Type = "FD Closed", Description = $"FD closure — ${payout:N2} credited" + (earlyClose ? " (early closure penalty applied)" : ""), TransactionDate = DateTime.Now });
+                await _context.SaveChangesAsync();
+                await closeTx.CommitAsync();
+            }
+            catch
+            {
+                await closeTx.RollbackAsync();
+                TempData["Error"] = "FD closure failed. Please try again.";
+                return RedirectToAction("FixedDeposits");
+            }
             TempData["Success"] = $"FD closed. ${payout:N2} credited to your account.";
             return RedirectToAction("FixedDeposits");
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> CreateRD(decimal monthlyAmount, decimal interestRate, int tenureMonths)
+        public async Task<IActionResult> CreateRD(decimal monthlyAmount, int tenureMonths)
         {
             var userId = GetUserId();
             if (monthlyAmount < 100) { TempData["Error"] = "Minimum RD amount is $100/month."; return RedirectToAction("FixedDeposits"); }
             if (tenureMonths < 6) { TempData["Error"] = "Minimum RD tenure is 6 months."; return RedirectToAction("FixedDeposits"); }
+
+            var rdRateRecord = await _context.InterestRates.FirstOrDefaultAsync(r => r.AccountType == "RecurringDeposit");
+            if (rdRateRecord == null) { TempData["Error"] = "RD interest rate not configured."; return RedirectToAction("FixedDeposits"); }
+            decimal interestRate = rdRateRecord.Rate;
 
             var account = await _context.Accounts.FirstOrDefaultAsync(a => a.UserId == userId);
             if (account == null) { TempData["Error"] = "Account not found."; return RedirectToAction("FixedDeposits"); }
@@ -322,27 +477,38 @@ namespace NeonBank.Controllers
             if (rd.PaidInstallments >= rd.TenureMonths) { TempData["Error"] = "All installments already paid."; return RedirectToAction("FixedDeposits"); }
 
             var account = rd.Account!;
-            if (account.Balance < rd.MonthlyAmount) { TempData["Error"] = $"Insufficient balance. Installment: ${rd.MonthlyAmount:N2}"; return RedirectToAction("FixedDeposits"); }
+            using var rdTx = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                await _context.Entry(account).ReloadAsync();
+                if (account.Balance < rd.MonthlyAmount) { TempData["Error"] = $"Insufficient balance. Installment: ${rd.MonthlyAmount:N2}"; return RedirectToAction("FixedDeposits"); }
 
-            account.Balance -= rd.MonthlyAmount;
-            rd.PaidInstallments++;
-            rd.TotalDeposited += rd.MonthlyAmount;
-            if (rd.PaidInstallments >= rd.TenureMonths)
-            {
-                decimal r = rd.InterestRate / 100m / 12m;
-                decimal maturity = rd.MonthlyAmount * rd.TenureMonths * (1 + r * (rd.TenureMonths + 1) / 2);
-                decimal interest = Math.Round(maturity - rd.TotalDeposited, 2);
-                account.Balance += rd.TotalDeposited + interest;
-                rd.Status = "Closed";
-                _context.Transactions.Add(new Transaction { AccountId = account.AccountId, Amount = rd.TotalDeposited + interest, Type = "RD Matured", Description = $"RD matured — ${rd.TotalDeposited + interest:N2} credited", TransactionDate = DateTime.Now });
-                TempData["Success"] = $"RD matured! ${rd.TotalDeposited + interest:N2} credited to your account.";
+                account.Balance -= rd.MonthlyAmount;
+                rd.PaidInstallments++;
+                rd.TotalDeposited += rd.MonthlyAmount;
+                if (rd.PaidInstallments >= rd.TenureMonths)
+                {
+                    decimal r = rd.InterestRate / 100m / 12m;
+                    decimal maturity = rd.MonthlyAmount * rd.TenureMonths * (1 + r * (rd.TenureMonths + 1) / 2);
+                    decimal interest = Math.Round(maturity - rd.TotalDeposited, 2);
+                    account.Balance += rd.TotalDeposited + interest;
+                    rd.Status = "Closed";
+                    _context.Transactions.Add(new Transaction { AccountId = account.AccountId, Amount = rd.TotalDeposited + interest, Type = "RD Matured", Description = $"RD matured — ${rd.TotalDeposited + interest:N2} credited", TransactionDate = DateTime.Now });
+                    TempData["Success"] = $"RD matured! ${rd.TotalDeposited + interest:N2} credited to your account.";
+                }
+                else
+                {
+                    _context.Transactions.Add(new Transaction { AccountId = account.AccountId, Amount = -rd.MonthlyAmount, Type = "RD Installment", Description = $"RD installment #{rd.PaidInstallments} — ${rd.MonthlyAmount:N2}", TransactionDate = DateTime.Now });
+                    TempData["Success"] = $"Installment #{rd.PaidInstallments} of ${rd.MonthlyAmount:N2} paid.";
+                }
+                await _context.SaveChangesAsync();
+                await rdTx.CommitAsync();
             }
-            else
+            catch
             {
-                _context.Transactions.Add(new Transaction { AccountId = account.AccountId, Amount = -rd.MonthlyAmount, Type = "RD Installment", Description = $"RD installment #{rd.PaidInstallments} — ${rd.MonthlyAmount:N2}", TransactionDate = DateTime.Now });
-                TempData["Success"] = $"Installment #{rd.PaidInstallments} of ${rd.MonthlyAmount:N2} paid.";
+                await rdTx.RollbackAsync();
+                TempData["Error"] = "RD installment payment failed. Please try again.";
             }
-            await _context.SaveChangesAsync();
             return RedirectToAction("FixedDeposits");
         }
 
@@ -430,7 +596,7 @@ namespace NeonBank.Controllers
             ViewBag.TotalSpent = transactions.Where(t => t.Amount < 0).Sum(t => Math.Abs(t.Amount));
             ViewBag.TotalReceived = transactions.Where(t => t.Amount > 0).Sum(t => t.Amount);
             ViewBag.TransactionCount = transactions.Count;
-            ViewBag.CreditScore = new Random().Next(650, 820);
+            ViewBag.CreditScore = await CalculateCreditScoreAsync(userId);
             ViewBag.ActiveFDs = await _context.FixedDeposits.CountAsync(f => f.UserId == userId && f.Status == "Active");
             ViewBag.ActiveLoans = await _context.LoanApplications.CountAsync(l => l.UserId == userId && l.Status == "Approved");
             return View(account);
@@ -475,8 +641,11 @@ namespace NeonBank.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ReplyTicket(int ticketId, string message)
         {
+            var userId = GetUserId();
+            var isStaff = User.IsInRole("Manager") || User.IsInRole("Admin");
             var ticket = await _context.SupportTickets.FindAsync(ticketId);
-            if (ticket == null) { TempData["Error"] = "Ticket not found."; return RedirectToAction("SupportTickets"); }
+            if (ticket == null || (!isStaff && ticket.UserId != userId))
+            { TempData["Error"] = "Ticket not found."; return RedirectToAction("SupportTickets"); }
             _context.TicketReplies.Add(new TicketReply { TicketId = ticketId, SenderName = GetUserName(), SenderRole = GetUserRole(), Message = message, SentDate = DateTime.Now });
             if (ticket.Status == "Open") ticket.Status = "InProgress";
             await _context.SaveChangesAsync();
@@ -500,11 +669,20 @@ namespace NeonBank.Controllers
         }
 
         [Authorize(Roles = "Manager,Admin")]
-        public async Task<IActionResult> ManagerTickets()
+        public async Task<IActionResult> ManagerTickets(int page = 1)
         {
             ViewBag.OpenCount = await _context.SupportTickets.CountAsync(t => t.Status == "Open");
             ViewBag.InProgressCount = await _context.SupportTickets.CountAsync(t => t.Status == "InProgress");
-            return View(await _context.SupportTickets.Include(t => t.User).OrderByDescending(t => t.CreatedDate).ToListAsync());
+
+            if (page < 1) page = 1;
+            var query = _context.SupportTickets.Include(t => t.User).OrderByDescending(t => t.CreatedDate);
+            int totalCount = await query.CountAsync();
+            var pageItems = await query.Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
+
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+            ViewBag.PagerAction = "ManagerTickets";
+            return View(pageItems);
         }
 
         // ═══════════════════════════════════════════════════════
@@ -569,7 +747,7 @@ namespace NeonBank.Controllers
             if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password)) { TempData["Error"] = "All fields required."; return RedirectToAction("AdminDashboard"); }
             if (role != "Manager" && role != "Admin") { TempData["Error"] = "Invalid role."; return RedirectToAction("AdminDashboard"); }
             if (await _context.Users.AnyAsync(u => u.Email == email)) { TempData["Error"] = "Email already exists."; return RedirectToAction("AdminDashboard"); }
-            _context.Users.Add(new User { FullName = fullName, Email = email, Password = password, Role = role });
+            _context.Users.Add(new User { FullName = fullName, Email = email, Password = BCrypt.Net.BCrypt.HashPassword(password), Role = role });
             await _context.SaveChangesAsync();
             await WriteAuditLog("Employee Created", $"Admin created {role} account for {fullName}");
             TempData["Success"] = $"{role} account created for {fullName}.";
@@ -664,9 +842,17 @@ namespace NeonBank.Controllers
         }
 
         [Authorize(Roles = "Manager")]
-        public async Task<IActionResult> AccountManagement()
+        public async Task<IActionResult> AccountManagement(int page = 1)
         {
-            return View(await _context.Users.Include(u => u.Account).Where(u => u.Role == "Customer").OrderBy(u => u.FullName).ToListAsync());
+            if (page < 1) page = 1;
+            var query = _context.Users.Include(u => u.Account).Where(u => u.Role == "Customer").OrderBy(u => u.FullName);
+            int totalCount = await query.CountAsync();
+            var pageItems = await query.Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
+
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+            ViewBag.PagerAction = "AccountManagement";
+            return View(pageItems);
         }
 
         [Authorize(Roles = "Manager")]
@@ -705,8 +891,13 @@ namespace NeonBank.Controllers
         {
             var user = await _context.Users.FindAsync(userId);
             if (user == null) { TempData["Error"] = "User not found."; return RedirectToAction("AccountManagement"); }
+            var account = await _context.Accounts.FirstOrDefaultAsync(a => a.UserId == userId);
+            if (account == null) { TempData["Error"] = "Account not found."; return RedirectToAction("AccountManagement"); }
+
+            account.TransactionPinHash = null; // clears the PIN — customer must set a new one before their next transfer
+            await _context.SaveChangesAsync();
             await WriteAuditLog("PIN Reset", $"PIN reset for {user.FullName}");
-            TempData["Success"] = $"PIN reset initiated for {user.FullName}.";
+            TempData["Success"] = $"PIN reset for {user.FullName}. They'll be asked to set a new PIN before their next transfer.";
             return RedirectToAction("AccountManagement");
         }
 
@@ -786,9 +977,17 @@ namespace NeonBank.Controllers
         }
 
         [Authorize(Roles = "Manager,Admin")]
-        public async Task<IActionResult> AuditLogs()
+        public async Task<IActionResult> AuditLogs(int page = 1)
         {
-            return View(await _context.AuditLogs.OrderByDescending(l => l.Timestamp).Take(200).ToListAsync());
+            if (page < 1) page = 1;
+            var query = _context.AuditLogs.OrderByDescending(l => l.Timestamp);
+            int totalCount = await query.CountAsync();
+            var pageItems = await query.Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
+
+            ViewBag.CurrentPage = page;
+            ViewBag.TotalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+            ViewBag.PagerAction = "AuditLogs";
+            return View(pageItems);
         }
 
         [Authorize(Roles = "Manager,Admin")]

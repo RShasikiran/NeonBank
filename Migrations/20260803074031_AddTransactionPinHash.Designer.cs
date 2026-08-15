@@ -12,15 +12,15 @@ using NeonBank.Data;
 namespace NeonBank.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260225034331_AddAllNewFeatures")]
-    partial class AddAllNewFeatures
+    [Migration("20260803074031_AddTransactionPinHash")]
+    partial class AddTransactionPinHash
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.3")
+                .HasAnnotation("ProductVersion", "10.0.10")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -46,6 +46,9 @@ namespace NeonBank.Migrations
 
                     b.Property<string>("KycStatus")
                         .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TransactionPinHash")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("UserId")

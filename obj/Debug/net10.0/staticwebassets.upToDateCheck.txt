@@ -1,7 +1,0 @@
-wwwroot\css\site.css
-wwwroot\js\site.js
-wwwroot\kyc-uploads\kyc_2_20260223160755.jpeg
-wwwroot\kyc-uploads\kyc_3_20260224123555.jpeg
-wwwroot\kyc-uploads\kyc_4_20260223162009.jpeg
-C:\Users\R.Shasi kiran\source\repos\NeonBank\wwwroot\js\site.js
-C:\Users\R.Shasi kiran\source\repos\NeonBank\wwwroot\css\site.css
